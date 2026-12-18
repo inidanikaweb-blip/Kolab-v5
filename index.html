@@ -299,7 +299,11 @@
       </div>
       <div class="flex-1 overflow-y-auto p-5 space-y-5">
         <form id="addUserForm" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-700">+ Tambah Karyawan Baru</h4>
+          <div class="flex items-center justify-between">
+            <h4 id="addUserFormTitle" class="text-xs font-bold uppercase tracking-wider text-indigo-700">+ Tambah Karyawan Baru</h4>
+            <button id="btnCancelEditUser" type="button" class="hidden text-[11px] font-semibold text-slate-500 hover:text-slate-700">Batal Edit</button>
+          </div>
+          <input id="editUserId" type="hidden" value="" />
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div><label class="block text-[11px] font-semibold text-slate-700 mb-1">Nama Lengkap *</label><input id="newUserName" type="text" required placeholder="Rina Marlina" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl" /></div>
             <div><label class="block text-[11px] font-semibold text-slate-700 mb-1">Jabatan *</label><input id="newUserPosition" type="text" required placeholder="Finance Officer" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl" /></div>
@@ -327,7 +331,7 @@
               </select>
             </div>
           </div>
-          <div class="flex justify-end"><button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Simpan Anggota</button></div>
+          <div class="flex justify-end"><button id="btnSubmitUserForm" type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Simpan Anggota</button></div>
         </form>
         <div id="manageUsersList" class="space-y-2"></div>
       </div>
@@ -504,15 +508,20 @@
       const DEFAULT_EMPLOYEES = [
         { id: 'u1', name: 'Dhany Assyamsy', username: 'dhany', pin: '1121', inviteToken: 'tok_dhany_1121', avatarUrl: '', role: 'Pimpinan', accessRole: 'Admin', dept: 'Manajemen', initials: 'DA', color: 'bg-indigo-600', online: true, active: true },
         { id: 'u2', name: 'Anika L', username: 'nika', pin: '1121', inviteToken: 'tok_nika_1121', avatarUrl: '', role: 'Pimpinan Pemasaran', accessRole: 'Admin', dept: 'Pemasaran', initials: 'AL', color: 'bg-pink-600', online: true, active: true },
-        { id: 'u3', name: 'Gigin Akbar Wiguna', username: 'gigin', pin: '1111', inviteToken: 'tok_gigin_1111', avatarUrl: '', role: 'Staff', accessRole: 'Staff', dept: 'Operasional', initials: 'GA', color: 'bg-emerald-600', online: true, active: true }
+        { id: 'u3', name: 'Gigin Akbar Wiguna', username: 'gigin', pin: '1111', inviteToken: 'tok_gigin_1111', avatarUrl: '', role: 'Staff', accessRole: 'Staff', dept: 'Operasional', initials: 'GA', color: 'bg-emerald-600', online: true, active: true },
+        { id: 'u4', name: 'Riky Krisbiantoro', username: 'Riky', pin: '1111', inviteToken: 'tok_riky_1111', avatarUrl: '', role: 'Packing', accessRole: 'Staff', dept: 'Produksi', initials: 'RK', color: 'bg-indigo-600', online: true, active: true },
+        { id: 'u5', name: 'Anjalia', username: 'Lia', pin: '1111', inviteToken: 'tok_lia_1111', avatarUrl: '', role: 'Admin Sales', accessRole: 'Staff', dept: 'Pemasaran', initials: 'AN', color: 'bg-pink-600', online: true, active: true },
+        { id: 'u6', name: 'Veronica Wisandari', username: 'Vero', pin: '1111', inviteToken: 'tok_vero_1111', avatarUrl: '', role: 'Admin Manajemen', accessRole: 'Staff', dept: 'Manajemen', initials: 'VW', color: 'bg-pink-600', online: true, active: true },
+        { id: 'u7', name: 'Rahmi', username: 'Ami', pin: '1111', inviteToken: 'tok_ami_1111', avatarUrl: '', role: 'Konten Creator', accessRole: 'Staff', dept: 'Multimedia', initials: 'RA', color: 'bg-pink-600', online: true, active: true },
+        { id: 'u8', name: 'Leoni Pratiwi', username: 'Leoni', pin: '1111', inviteToken: 'tok_leoni_1111', avatarUrl: '', role: 'Admin Manajemen', accessRole: 'Staff', dept: 'Manajemen', initials: 'LP', color: 'bg-pink-600', online: true, active: true }
       ];
 
       function getDefaultState() {
         const today = new Date().toISOString().split('T')[0];
         return {
           companyName: 'PT Nusantara Digital',
-          googleWebhookUrl: 'https://script.google.com/macros/s/AKfycb.../exec',
-          baseAppUrl: 'https://<username>.github.io/<nama-repo>/',
+          googleWebhookUrl: '',
+          baseAppUrl: '',
           currentUserId: 'u1',
           activeChannelId: 'g1',
           taskFilter: 'active',
@@ -525,7 +534,7 @@
           accessLogs: [{ id: 'al1', userId: 'u1', action: 'Inisialisasi ruang kerja Kolab v5', time: new Date().toLocaleString('id-ID') }],
           meetings: [{ id: 'mt1', title: 'Kickoff Proyek Portal Klien Q4', date: today, participants: 'Dhany Assyamsy, Anika L, Gigin Akbar Wiguna', status: 'Selesai', notes: '1. Finalisasi wireframe.\n2. Siapkan staging.', createdById: 'u1' }],
           channels: [
-            { id: 'g1', type: 'group', name: 'Umum Perusahaan', description: 'Pengumuman resmi & koordinasi tim', unread: 0, members: ['u1', 'u2', 'u3'], createdById: 'u1' },
+            { id: 'g1', type: 'group', name: 'Umum Perusahaan', description: 'Pengumuman resmi & koordinasi tim', unread: 0, members: ['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8'], createdById: 'u1' },
             { id: 'g2', type: 'group', name: 'Proyek Web & IT', description: 'Diskusi pengembangan sistem', unread: 2, members: ['u1', 'u3'], createdById: 'u1' },
             { id: 'g3', type: 'group', name: 'Desain & Kreatif', description: 'Review aset visual', unread: 1, members: ['u1', 'u2'], createdById: 'u2' }
           ],
@@ -930,6 +939,7 @@
                   <option value="Admin" ${u.accessRole === 'Admin' ? 'selected' : ''}>${escapeHtml(getRoleLabel('Admin'))}</option>
                 </select>
                 <button type="button" data-toggle-user-id="${u.id}" class="toggle-user-active px-2.5 py-1 rounded-lg text-[11px] font-semibold ${u.active === false ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}">${u.active === false ? 'Aktifkan' : 'Nonaktifkan'}</button>
+                <button type="button" data-edit-user-id="${u.id}" title="Edit data ${escapeHtml(u.name)}" class="edit-user-btn px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 hover:bg-sky-100 text-[11px] font-semibold">✏️ Edit</button>
                 <button type="button" data-user-html-id="${u.id}" title="Buat & unduh file HTML khusus ${escapeHtml(u.name)}" class="download-user-html-btn px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">📄 HTML</button>
                 <button type="button" data-delete-user-id="${u.id}" ${isCurrent ? 'disabled' : ''} class="delete-user-btn px-2.5 py-1 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 text-[11px] font-semibold disabled:opacity-40">🗑️ Hapus</button>
               </div>
@@ -1274,35 +1284,89 @@
 
       // Users Modal
       const usersModal = document.getElementById('manageUsersModal');
-      function openUsersModal() { closeMobileDrawers(); renderManageUsersList(); usersModal.classList.remove('hidden'); usersModal.classList.add('flex'); }
+      function resetAddUserForm() {
+        const form = document.getElementById('addUserForm');
+        if (form) form.reset();
+        const editIdEl = document.getElementById('editUserId');
+        if (editIdEl) editIdEl.value = '';
+        const titleEl = document.getElementById('addUserFormTitle');
+        if (titleEl) titleEl.textContent = '+ Tambah Karyawan Baru';
+        const btnSubmit = document.getElementById('btnSubmitUserForm');
+        if (btnSubmit) btnSubmit.textContent = 'Simpan Anggota';
+        const btnCancel = document.getElementById('btnCancelEditUser');
+        if (btnCancel) btnCancel.classList.add('hidden');
+      }
+      function openUsersModal() { closeMobileDrawers(); resetAddUserForm(); renderManageUsersList(); usersModal.classList.remove('hidden'); usersModal.classList.add('flex'); }
       onEl('btnOpenManageUsersModal', 'click', openUsersModal);
       onEl('btnQuickManageUsers', 'click', openUsersModal);
-      document.querySelectorAll('.close-users-modal').forEach((b) => b.addEventListener('click', () => { usersModal.classList.add('hidden'); usersModal.classList.remove('flex'); }));
+      onEl('btnCancelEditUser', 'click', resetAddUserForm);
+      document.querySelectorAll('.close-users-modal').forEach((b) => b.addEventListener('click', () => { resetAddUserForm(); usersModal.classList.add('hidden'); usersModal.classList.remove('flex'); }));
 
       onEl('addUserForm', 'submit', (e) => {
         e.preventDefault();
+        const editId = (document.getElementById('editUserId').value || '').trim();
         const name = document.getElementById('newUserName').value.trim();
         const role = document.getElementById('newUserPosition').value.trim();
         const dept = document.getElementById('newUserDept').value.trim() || 'Umum';
         const username = document.getElementById('newUserUsername').value.trim();
         const pin = document.getElementById('newUserPin').value.trim();
+        const accessRole = document.getElementById('newUserAccessRole').value;
+        const color = document.getElementById('newUserColor').value;
+
+        if (editId) {
+          const target = state.employees.find((x) => x.id === editId);
+          if (target) {
+            target.name = name;
+            target.role = role;
+            target.dept = dept;
+            target.username = username;
+            target.pin = pin;
+            target.accessRole = accessRole;
+            target.color = color;
+            target.initials = getInitials(name);
+            addAccessLog(getCurrentUser().id, `Mengedit data anggota ${name}`);
+            saveState(); renderAll();
+            resetAddUserForm();
+            showToast(`Data ${name} berhasil diperbarui!`, 'success');
+          }
+          return;
+        }
+
         const newUser = {
           id: 'u_' + Date.now(),
           name, role, dept, username, pin,
           inviteToken: 'tok_' + Math.random().toString(36).slice(2, 10),
           avatarUrl: '',
-          accessRole: document.getElementById('newUserAccessRole').value,
+          accessRole,
           initials: getInitials(name),
-          color: document.getElementById('newUserColor').value,
+          color,
           online: true, active: true
         };
         state.employees.push(newUser);
-        document.getElementById('addUserForm').reset();
+        resetAddUserForm();
         saveState(); renderAll();
         showToast(`${name} ditambahkan!`, 'success');
       });
 
       onEl('manageUsersList', 'click', (e) => {
+        const editBtn = e.target.closest('.edit-user-btn');
+        if (editBtn) {
+          const u = getEmployee(editBtn.getAttribute('data-edit-user-id'));
+          if (!u || !u.id) return;
+          document.getElementById('editUserId').value = u.id;
+          document.getElementById('newUserName').value = u.name || '';
+          document.getElementById('newUserPosition').value = u.role || '';
+          document.getElementById('newUserDept').value = u.dept || '';
+          document.getElementById('newUserUsername').value = u.username || '';
+          document.getElementById('newUserPin').value = u.pin || '';
+          document.getElementById('newUserAccessRole').value = u.accessRole || 'Staff';
+          document.getElementById('newUserColor').value = u.color || 'bg-indigo-600';
+          document.getElementById('addUserFormTitle').textContent = `✏️ Edit Data Karyawan — ${u.name}`;
+          document.getElementById('btnSubmitUserForm').textContent = 'Simpan Perubahan';
+          document.getElementById('btnCancelEditUser').classList.remove('hidden');
+          document.getElementById('newUserName').focus();
+          return;
+        }
         const htmlBtn = e.target.closest('.download-user-html-btn');
         if (htmlBtn) {
           const u = getEmployee(htmlBtn.getAttribute('data-user-html-id'));
