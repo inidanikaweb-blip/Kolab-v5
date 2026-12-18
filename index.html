@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aplikasi Chat Team v5 — Kolab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 h-screen overflow-hidden flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[90] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- LAYOUT UTAMA -->
+  <div class="flex flex-1 h-full overflow-hidden relative">
+    <div id="mobileBackdrop" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+    <!-- SIDEBAR KIRI -->
+    <aside id="leftSidebar" class="fixed inset-y-0 left-0 z-40 w-72 bg-slate-900 text-slate-200 flex flex-col shrink-0 transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-200 ease-in-out border-r border-slate-800">
+      <div class="px-4 py-3.5 border-b border-slate-800 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm shadow-md shrink-0">KL</div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 class="text-white font-bold text-sm leading-tight truncate">Kolab</h1>
+              <span class="px-1.5 py-0.5 text-[9px] font-bold rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">v5</span>
+            </div>
+            <p id="companyNameSidebar" class="text-[11px] text-slate-400 truncate">PT Nusantara Digital</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btnOpenMeetingsModal" type="button" title="Daftar & Notulen Rapat" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition">📋</button>
+          <button id="btnOpenSettingsModal" type="button" title="Pengaturan & Google Sync" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition">⚙️</button>
+          <button id="btnOpenManageUsersModal" type="button" title="Kelola Anggota Tim" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition">👥</button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-3 space-y-5">
+        <div>
+          <div class="px-2 mb-2 flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Grup Kerja</span>
+            <button id="btnOpenGroupModal" type="button" class="text-[11px] text-indigo-400 hover:text-indigo-300 font-medium px-1.5 py-0.5 rounded hover:bg-slate-800 transition">+ Grup</button>
+          </div>
+          <ul id="groupList" class="space-y-1"></ul>
+        </div>
+
+        <div>
+          <div class="px-2 mb-2 flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Pesan Langsung</span>
+            <button id="btnQuickManageUsers" type="button" class="text-[11px] text-indigo-400 hover:text-indigo-300 font-medium px-1.5 py-0.5 rounded hover:bg-slate-800 transition">Kelola Tim</button>
+          </div>
+          <ul id="dmList" class="space-y-1"></ul>
+        </div>
+
+        <div class="pt-3 border-t border-slate-800 space-y-1">
+          <button id="btnSidebarMeetings" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+            <span>📋</span>
+            <span class="flex-1 truncate">Daftar & Notulen Rapat</span>
+            <span id="sidebarMeetingCount" class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-slate-800 text-slate-300">0</span>
+          </button>
+          <button id="btnOpenAccessLogsModal" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+            <span>🕒</span>
+            <span class="flex-1 truncate">Riwayat Akses User</span>
+          </button>
+          <button id="btnSidebarSettings" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+            <span>☁️</span>
+            <span class="flex-1 truncate">Pengaturan & Google Sync</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-3 bg-slate-950/70 border-t border-slate-800 shrink-0 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Akun Aktif</span>
+          <span id="currentUserRoleBadge" class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-500/20 text-indigo-300">Admin</span>
+        </div>
+        <select id="userSwitcher" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-2.5 py-2 focus:outline-none focus:border-indigo-500"></select>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="btnOpenMyPinModal" type="button" class="py-1.5 rounded-xl bg-indigo-600/90 hover:bg-indigo-600 text-[11px] font-semibold text-white transition">🔑 Atur PIN</button>
+          <button id="btnLockApp" type="button" class="py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200 transition">🔒 Kunci</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- AREA TENGAH -->
+    <main class="flex-1 flex flex-col min-w-0 bg-white">
+      <header class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-white shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="btnToggleLeftDrawer" type="button" class="lg:hidden p-2 -ml-1 rounded-xl text-slate-600 hover:bg-slate-100">☰</button>
+          <div id="chatHeaderAvatar" class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-sm shrink-0 overflow-hidden">#</div>
+          <div class="min-w-0">
+            <h2 id="chatHeaderTitle" class="font-bold text-slate-900 text-sm truncate">Umum Perusahaan</h2>
+            <p id="chatHeaderSubtitle" class="text-[11px] text-slate-500 truncate">Pengumuman resmi & koordinasi tim</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btnSimIncomingDemo" type="button" class="hidden sm:inline-flex px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition">+ Simulasi Chat</button>
+          <button id="btnToggleRightDrawer" type="button" class="xl:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100 transition">
+            <span>Tugas</span>
+            <span id="mobileTaskCount" class="px-1.5 py-0.5 rounded-full bg-indigo-600 text-white text-[10px]">0</span>
+          </button>
+        </div>
+      </header>
+
+      <div id="messagesContainer" class="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/70"></div>
+
+      <div id="attachmentPreviewBar" class="hidden px-4 py-2.5 bg-indigo-50 border-t border-indigo-100 items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="text-lg">📎</span>
+          <div class="min-w-0">
+            <p id="attachmentPreviewName" class="text-xs font-semibold text-indigo-900 truncate"></p>
+            <p id="attachmentPreviewSize" class="text-[10px] text-indigo-600"></p>
+          </div>
+        </div>
+        <button id="btnRemoveAttachment" type="button" class="text-xs font-semibold text-red-600 hover:text-red-700 px-2 py-1 rounded-lg hover:bg-red-50">Batal</button>
+      </div>
+
+      <form id="messageForm" class="p-3 sm:p-4 bg-white border-t border-slate-200 flex items-end gap-2 shrink-0">
+        <input id="fileInput" type="file" class="hidden" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip" />
+        <button id="btnAttachFile" type="button" title="Lampirkan Foto atau Dokumen" class="p-2.5 rounded-xl text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition shrink-0">📎</button>
+        <textarea id="messageInput" rows="1" placeholder="Ketik pesan untuk tim..." class="flex-1 resize-none max-h-32 px-3.5 py-2.5 text-sm bg-slate-100 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-indigo-500 transition"></textarea>
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition shrink-0">Kirim</button>
+      </form>
+    </main>
+
+    <!-- PANEL KANAN: DAFTAR TUGAS -->
+    <aside id="rightSidebar" class="fixed inset-y-0 right-0 z-40 w-80 bg-white border-l border-slate-200 flex flex-col shrink-0 transform translate-x-full xl:translate-x-0 xl:static transition-transform duration-200 ease-in-out">
+      <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="font-bold text-slate-900 text-sm">Daftar Tugas</h3>
+          <p class="text-[11px] text-slate-500">Tugas biasa & rutin • ceklis menyembunyikan tugas</p>
+        </div>
+        <button id="btnToggleTaskForm" type="button" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">+ Tugas</button>
+      </div>
+
+      <form id="newTaskForm" class="hidden p-3.5 bg-slate-50 border-b border-slate-200 space-y-2.5 shrink-0">
+        <input id="taskTitleInput" type="text" required placeholder="Judul tugas..." class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500" />
+        <div class="grid grid-cols-2 gap-2">
+          <select id="taskTypeSelect" class="px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500">
+            <option value="regular">Tugas Biasa</option>
+            <option value="routine">Tugas Rutin (Berulang)</option>
+          </select>
+          <select id="taskRepeatSelect" class="hidden px-2.5 py-2 text-xs bg-amber-50 border border-amber-300 text-amber-900 font-semibold rounded-xl focus:outline-none focus:border-amber-500">
+            <option value="daily">Harian</option>
+            <option value="weekly">Mingguan</option>
+            <option value="monthly">Bulanan</option>
+          </select>
+          <select id="taskAssigneeSelect" class="px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="taskDueDateInput" type="date" class="px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500" />
+          <input id="taskLinkInput" type="url" placeholder="Link / URL (opsional)" class="px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <label class="flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer">
+            <input id="taskFileInput" type="file" class="hidden" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" />
+            <span class="px-2 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-medium">📎 Lampiran</span>
+            <span id="taskFileNameLabel" class="truncate max-w-[110px] text-[10px] text-indigo-600"></span>
+          </label>
+          <div class="flex gap-1.5">
+            <button id="btnCancelTaskForm" type="button" class="px-2.5 py-1.5 rounded-lg text-xs text-slate-600 hover:bg-slate-200">Batal</button>
+            <button type="submit" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Simpan</button>
+          </div>
+        </div>
+      </form>
+
+      <div class="px-3 py-2.5 border-b border-slate-100 flex items-center gap-1 overflow-x-auto shrink-0">
+        <button type="button" data-filter="active" class="task-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white shrink-0">Aktif</button>
+        <button type="button" data-filter="routine" class="task-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-100 shrink-0">Rutin</button>
+        <button type="button" data-filter="regular" class="task-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-100 shrink-0">Biasa</button>
+        <button type="button" data-filter="Selesai" class="task-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-100 shrink-0">Arsip</button>
+      </div>
+
+      <div id="tasksListContainer" class="flex-1 overflow-y-auto p-3 space-y-2.5 bg-slate-50/50"></div>
+    </aside>
+  </div>
+
+  <!-- MODAL WAJIB FOTO WAJAH -->
+  <div id="faceGateModal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-950/90 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 bg-indigo-950 text-white">
+        <h3 class="font-bold text-base">Wajib Foto Wajah Profil</h3>
+        <p class="text-xs text-indigo-200 mt-0.5">Unggah foto wajah untuk membuka akses chat internal.</p>
+      </div>
+      <form id="faceGateForm" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Akun Pengguna</label>
+          <select id="faceGateUserSelect" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl"></select>
+        </div>
+        <div class="flex flex-col items-center gap-3 p-4 rounded-2xl bg-slate-50 border border-dashed border-slate-300">
+          <div id="facePreviewBox" class="w-24 h-24 rounded-2xl bg-indigo-600 text-white font-bold text-2xl flex items-center justify-center overflow-hidden">KL</div>
+          <video id="faceCameraVideo" autoplay playsinline class="hidden w-56 h-40 rounded-xl bg-black object-cover"></video>
+          <canvas id="faceCameraCanvas" class="hidden"></canvas>
+          <div class="flex flex-wrap justify-center gap-2">
+            <label class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-semibold text-slate-700 cursor-pointer hover:bg-slate-100">
+              <input id="faceFileInput" type="file" accept="image/*" class="hidden" />
+              📁 Pilih Foto Wajah
+            </label>
+            <button id="btnToggleFaceCamera" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-semibold">📷 Kamera</button>
+            <button id="btnCaptureFaceCamera" type="button" class="hidden px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Ambil Foto</button>
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Simpan Foto & Buka Chat</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL ATUR PIN MANDIRI USER -->
+  <div id="myPinModal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-slate-950/75 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white">
+        <h3 class="font-bold text-base">Atur / Ganti PIN Mandiri</h3>
+        <p id="myPinSubtitle" class="text-xs text-slate-400 mt-0.5">Atur PIN 4-6 digit untuk akun Anda.</p>
+      </div>
+      <form id="myPinForm" class="p-5 space-y-3">
+        <div id="currentPinFieldWrap" class="hidden">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">PIN Saat Ini</label>
+          <input id="currentPinInput" type="password" inputmode="numeric" maxlength="6" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">PIN Baru (4-6 digit)</label>
+          <input id="newMyPinInput" type="password" inputmode="numeric" maxlength="6" required placeholder="1234" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Konfirmasi PIN Baru</label>
+          <input id="confirmMyPinInput" type="password" inputmode="numeric" maxlength="6" required placeholder="1234" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button id="btnRemoveMyPin" type="button" class="text-xs font-semibold text-red-600 hover:underline">Hapus PIN</button>
+          <div class="flex gap-2">
+            <button id="btnCancelMyPin" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Batal</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Simpan PIN</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL KUNCI PIN -->
+  <div id="pinLockModal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-950/80 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white">
+        <h3 class="font-bold text-base">Verifikasi PIN Akun</h3>
+        <p id="pinLockSubtitle" class="text-xs text-slate-400 mt-0.5">Masukkan PIN untuk mengakses Kolab.</p>
+      </div>
+      <form id="pinLockForm" class="p-5 space-y-4">
+        <input id="pinLockInput" type="password" inputmode="numeric" maxlength="6" required placeholder="PIN 4-6 digit" class="w-full px-3.5 py-2.5 text-center text-lg tracking-[0.4em] font-bold bg-slate-50 border border-slate-300 rounded-xl" />
+        <div class="flex justify-end gap-2">
+          <button id="btnCancelPinLock" type="button" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Masuk</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL BUAT GRUP -->
+  <div id="createGroupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-bold text-slate-900 text-base">Buat Grup Kerja Baru</h3>
+        <button type="button" class="close-group-modal text-slate-400 hover:text-slate-600 p-1.5 rounded-lg">✕</button>
+      </div>
+      <form id="createGroupForm" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Grup *</label>
+          <input id="newGroupName" type="text" required placeholder="Contoh: Tim Marketing" class="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Deskripsi Singkat</label>
+          <input id="newGroupDesc" type="text" placeholder="Ruang diskusi kampanye & promosi" class="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" class="close-group-modal px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Buat Grup</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL KELOLA ANGGOTA -->
+  <div id="manageUsersModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="font-bold text-slate-900 text-base">Kelola Anggota Tim, PIN & Link HTML</h3>
+          <p class="text-xs text-slate-500 mt-0.5">PIN hanya terlihat & bisa diubah oleh Admin. Tombol 📄 HTML mengunduh launcher khusus per user.</p>
+        </div>
+        <button type="button" class="close-users-modal text-slate-400 hover:text-slate-600 p-1.5 rounded-lg">✕</button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-5 space-y-5">
+        <form id="addUserForm" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-700">+ Tambah Karyawan Baru</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div><label class="block text-[11px] font-semibold text-slate-700 mb-1">Nama Lengkap *</label><input id="newUserName" type="text" required placeholder="Rina Marlina" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl" /></div>
+            <div><label class="block text-[11px] font-semibold text-slate-700 mb-1">Jabatan *</label><input id="newUserPosition" type="text" required placeholder="Finance Officer" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl" /></div>
+            <div><label class="block text-[11px] font-semibold text-slate-700 mb-1">Divisi</label><input id="newUserDept" type="text" placeholder="Keuangan" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl" /></div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div><label class="block text-[11px] font-semibold text-slate-700 mb-1">Username *</label><input id="newUserUsername" type="text" required placeholder="rina.m" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl" /></div>
+            <div><label class="block text-[11px] font-semibold text-slate-700 mb-1">PIN (Opsional)</label><input id="newUserPin" type="text" inputmode="numeric" maxlength="6" placeholder="1234" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl" /></div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Hak Akses</label>
+              <select id="newUserAccessRole" class="w-full px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-xl">
+                <option value="Staff">Staff</option>
+                <option value="Manager">Manager</option>
+                <option value="Admin">Admin</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Avatar</label>
+              <select id="newUserColor" class="w-full px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-xl">
+                <option value="bg-indigo-600">Indigo</option>
+                <option value="bg-emerald-600">Hijau</option>
+                <option value="bg-pink-600">Merah Muda</option>
+                <option value="bg-amber-600">Emas</option>
+                <option value="bg-cyan-600">Cyan</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex justify-end"><button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Simpan Anggota</button></div>
+        </form>
+        <div id="manageUsersList" class="space-y-2"></div>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
+        <button id="btnResetDemoFromModal" type="button" class="text-xs font-semibold text-red-600 hover:text-red-700">Reset Data Demo</button>
+        <button type="button" class="close-users-modal px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">Selesai</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL LIGHTBOX -->
+  <div id="imageLightboxModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-xs p-4">
+    <div class="relative max-w-4xl w-full flex flex-col items-center">
+      <button id="btnCloseLightbox" type="button" class="self-end mb-2 px-3 py-1.5 rounded-xl bg-white/10 text-white text-xs font-semibold">✕ Tutup</button>
+      <img id="lightboxImage" src="" alt="Preview" class="max-h-[80vh] w-auto rounded-2xl shadow-2xl object-contain bg-slate-900" />
+    </div>
+  </div>
+
+  <!-- MODAL PENGATURAN -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="font-bold text-slate-900 text-base">Pengaturan Sistem & Google Sync</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Profil perusahaan, peran, hapus grup, Google Sync, dan link per user.</p>
+        </div>
+        <button type="button" class="close-settings-modal text-slate-400 hover:text-slate-600 p-1.5 rounded-lg">✕</button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-5 space-y-5">
+        <form id="companySettingsForm" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-700">1. Profil Perusahaan</h4>
+          <input id="settingCompanyName" type="text" required class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl" />
+          <div class="flex justify-end"><button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Simpan Nama Perusahaan</button></div>
+        </form>
+
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-700">2. Istilah & Hak Akses Peran</h4>
+          <div id="roleSettingsContainer" class="space-y-2"></div>
+          <div class="flex justify-end"><button id="btnSaveRoleSettings" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Simpan Pengaturan Peran</button></div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-700">3. Kelola & Hapus Grup Kerja</h4>
+          <div id="settingsGroupList" class="space-y-2"></div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-800">4. Penyimpanan Google Sheets / Google Drive</h4>
+            <span id="syncStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white border border-emerald-200 text-emerald-700">Belum Terhubung</span>
+          </div>
+          <input id="settingGoogleWebhookUrl" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full px-3 py-2 text-xs bg-white border border-emerald-300 rounded-xl" />
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnSaveGoogleUrl" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Simpan URL</button>
+            <button id="btnSyncNowGoogle" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">Sinkronkan Sekarang</button>
+            <button id="btnExportJsonBackup" type="button" class="px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-semibold">Ekspor JSON</button>
+            <label class="px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-semibold cursor-pointer">
+              <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden" />
+              Impor JSON
+            </label>
+            <button id="btnExportCsvMessages" type="button" class="px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-semibold">Ekspor CSV Chat</button>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-indigo-50/60 border border-indigo-200 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-800">5. Link Undangan & File HTML Per Anggota</h4>
+            <button id="btnRotateAllTokens" type="button" class="px-2.5 py-1 rounded-lg bg-white border border-indigo-300 text-indigo-700 text-[11px] font-semibold">Acak Ulang Token</button>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">URL Dasar Aplikasi (Opsional, misal GitHub Pages/Netlify)</label>
+            <input id="settingBaseAppUrl" type="url" placeholder="https://nama-tim.github.io/kolab/" class="w-full px-3 py-2 text-xs bg-white border border-indigo-300 rounded-xl" />
+          </div>
+          <div id="userInviteLinksList" class="space-y-2"></div>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end shrink-0">
+        <button type="button" class="close-settings-modal px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL RAPAT -->
+  <div id="meetingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="font-bold text-slate-900 text-base">Daftar Rapat & Notulen Rapat</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Pilih peserta satu per satu atau klik Pilih Semua.</p>
+        </div>
+        <button type="button" class="close-meetings-modal text-slate-400 hover:text-slate-600 p-1.5 rounded-lg">✕</button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-5 space-y-5">
+        <form id="newMeetingForm" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2"><label class="block text-[11px] font-semibold text-slate-700 mb-1">Judul Rapat *</label><input id="meetingTitleInput" type="text" required placeholder="Rapat Evaluasi Proyek Q4" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl" /></div>
+            <div><label class="block text-[11px] font-semibold text-slate-700 mb-1">Tanggal *</label><input id="meetingDateInput" type="date" required class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl" /></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-[11px] font-semibold text-slate-700">Peserta</label>
+                <button id="btnSelectAllParticipants" type="button" class="text-[11px] font-semibold text-indigo-600 hover:underline">Pilih Semua</button>
+              </div>
+              <div id="meetingParticipantsPicker" class="flex flex-wrap gap-1.5 p-2 bg-white border border-slate-300 rounded-xl"></div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Status</label>
+              <select id="meetingStatusInput" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl">
+                <option value="Terjadwal">Terjadwal</option>
+                <option value="Selesai">Selesai</option>
+              </select>
+            </div>
+          </div>
+          <div><label class="block text-[11px] font-semibold text-slate-700 mb-1">Ringkasan / Notulen Rapat *</label><textarea id="meetingNotesInput" rows="2" required class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl"></textarea></div>
+          <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-indigo-800">Poin Tindak Lanjut → Daftar Tugas</span>
+              <button id="btnAddMeetingActionItem" type="button" class="text-[11px] font-semibold text-indigo-600">+ Tambah Poin Tugas</button>
+            </div>
+            <div id="meetingActionItemsContainer" class="space-y-2"></div>
+          </div>
+          <div class="flex justify-end"><button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Simpan Notulen & Buat Tugas</button></div>
+        </form>
+        <div id="meetingsListContainer" class="space-y-2.5"></div>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end shrink-0">
+        <button type="button" class="close-meetings-modal px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">Selesai</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL RIWAYAT AKSES -->
+  <div id="accessLogsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+        <div><h3 class="font-bold text-slate-900 text-base">Riwayat Akses User</h3><p class="text-xs text-slate-500 mt-0.5">Catatan login, verifikasi PIN, foto wajah, dan aktivitas tim.</p></div>
+        <button type="button" id="btnCloseAccessLogs" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg">✕</button>
+      </div>
+      <div id="accessLogsList" class="flex-1 overflow-y-auto p-5 space-y-2"></div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end shrink-0">
+        <button type="button" id="btnCloseAccessLogsFooter" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'kolab_v5_state';
+      const EMOJIS = ['👍', '❤️', '😂', '🎉', '✅'];
+      let pendingAttachment = null;
+      let pendingTaskAttachment = null;
+      let pendingTargetUserId = null;
+      let pendingFaceDataUrl = '';
+      let cameraStream = null;
+      let isFaceGateLocked = false;
+
+      const DEFAULT_EMPLOYEES = [
+        { id: 'u1', name: 'Dhany Assyamsy', username: 'dhany', pin: '1121', inviteToken: 'tok_dhany_1121', avatarUrl: '', role: 'Pimpinan', accessRole: 'Admin', dept: 'Manajemen', initials: 'DA', color: 'bg-indigo-600', online: true, active: true },
+        { id: 'u2', name: 'Anika L', username: 'nika', pin: '1121', inviteToken: 'tok_nika_1121', avatarUrl: '', role: 'Pimpinan Pemasaran', accessRole: 'Admin', dept: 'Pemasaran', initials: 'AL', color: 'bg-pink-600', online: true, active: true },
+        { id: 'u3', name: 'Gigin Akbar Wiguna', username: 'gigin', pin: '1111', inviteToken: 'tok_gigin_1111', avatarUrl: '', role: 'Staff', accessRole: 'Staff', dept: 'Operasional', initials: 'GA', color: 'bg-emerald-600', online: true, active: true }
+      ];
+
+      function getDefaultState() {
+        const today = new Date().toISOString().split('T')[0];
+        return {
+          companyName: 'PT Nusantara Digital',
+          googleWebhookUrl: '',
+          baseAppUrl: '',
+          currentUserId: 'u1',
+          activeChannelId: 'g1',
+          taskFilter: 'active',
+          roleConfigs: {
+            Admin: { label: 'Admin', canCreateGroup: true, canManageUsers: true, canManageSettings: true },
+            Manager: { label: 'Manager', canCreateGroup: true, canManageUsers: false, canManageSettings: false },
+            Staff: { label: 'Staff', canCreateGroup: false, canManageUsers: false, canManageSettings: false }
+          },
+          employees: JSON.parse(JSON.stringify(DEFAULT_EMPLOYEES)),
+          accessLogs: [{ id: 'al1', userId: 'u1', action: 'Inisialisasi ruang kerja Kolab v5', time: new Date().toLocaleString('id-ID') }],
+          meetings: [{ id: 'mt1', title: 'Kickoff Proyek Portal Klien Q4', date: today, participants: 'Dhany Assyamsy, Anika L, Gigin Akbar Wiguna', status: 'Selesai', notes: '1. Finalisasi wireframe.\n2. Siapkan staging.', createdById: 'u1' }],
+          channels: [
+            { id: 'g1', type: 'group', name: 'Umum Perusahaan', description: 'Pengumuman resmi & koordinasi tim', unread: 0, members: ['u1', 'u2', 'u3'], createdById: 'u1' },
+            { id: 'g2', type: 'group', name: 'Proyek Web & IT', description: 'Diskusi pengembangan sistem', unread: 2, members: ['u1', 'u3'], createdById: 'u1' },
+            { id: 'g3', type: 'group', name: 'Desain & Kreatif', description: 'Review aset visual', unread: 1, members: ['u1', 'u2'], createdById: 'u2' }
+          ],
+          messages: [
+            { id: 'm1', channelId: 'g1', senderId: 'u1', text: 'Selamat datang di Kolab v5! Silakan unggah foto wajah profil dan atur PIN mandiri.', timestamp: '08:30', reactions: { '👍': ['u2'] } }
+          ],
+          tasks: [
+            { id: 't1', channelId: 'g1', type: 'regular', repeat: null, title: 'Finalisasi wireframe portal klien', assigneeId: 'u2', createdById: 'u1', dueDate: today, link: '', attachment: null, status: 'Proses', comments: [] }
+          ]
+        };
+      }
+
+      function loadState() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('kolab_v4_state');
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && parsed.channels && parsed.messages && parsed.tasks) {
+              parsed.employees = (parsed.employees || []).map((u, idx) => ({
+                ...u,
+                pin: u.pin || '',
+                avatarUrl: u.avatarUrl || '',
+                inviteToken: u.inviteToken || ('tok_' + (u.username || u.id || idx) + '_' + Math.random().toString(36).slice(2, 6))
+              }));
+              if (!parsed.employees.length) parsed.employees = JSON.parse(JSON.stringify(DEFAULT_EMPLOYEES));
+              if (!Array.isArray(parsed.accessLogs)) parsed.accessLogs = [];
+              if (!parsed.roleConfigs) parsed.roleConfigs = getDefaultState().roleConfigs;
+              if (typeof parsed.baseAppUrl !== 'string') parsed.baseAppUrl = '';
+              return parsed;
+            }
+          }
+        } catch (err) {
+          console.warn('Gagal memuat state:', err);
+        }
+        return getDefaultState();
+      }
+
+      let state = loadState();
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          showToast('Penyimpanan lokal penuh.', 'warning');
+        }
+      }
+
+      function onEl(id, eventName, handler) {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener(eventName, handler);
+      }
+
+      function showToast(msg, type = 'info') {
+        const bg = type === 'success' ? 'bg-emerald-600' : type === 'warning' ? 'bg-amber-600' : 'bg-slate-900';
+        const el = document.createElement('div');
+        el.className = `${bg} text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg pointer-events-auto transition-opacity duration-300`;
+        el.textContent = msg;
+        const container = document.getElementById('toastContainer');
+        if (!container) return;
+        container.appendChild(el);
+        setTimeout(() => { el.classList.add('opacity-0'); setTimeout(() => el.remove(), 300); }, 2800);
+      }
+
+      function escapeHtml(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+      function getInitials(n) { return (n || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0].toUpperCase()).join(''); }
+      function getEmployee(id) { return state.employees.find((e) => e.id === id) || { id, name: 'Nonaktif', initials: '?', color: 'bg-slate-400', role: '-', accessRole: 'Staff', pin: '', avatarUrl: '', inviteToken: '', active: false }; }
+      function getActiveEmployees() { return state.employees.filter((e) => e.active !== false); }
+      function getCurrentUser() { return state.employees.find((e) => e.id === state.currentUserId && e.active !== false) || getActiveEmployees()[0] || state.employees[0]; }
+      function getRoleLabel(k) { return (state.roleConfigs && state.roleConfigs[k] && state.roleConfigs[k].label) || k; }
+      function formatTimeNow() { return new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':'); }
+
+      function hasUserPin(u) { return !!(u && String(u.pin || '').trim().length > 0); }
+
+      function ensureUserInviteToken(u) {
+        if (!u.inviteToken) {
+          u.inviteToken = 'tok_' + Math.random().toString(36).slice(2, 10);
+        }
+        return u.inviteToken;
+      }
+
+      function getBaseAppUrl() {
+        const configured = String(state.baseAppUrl || '').trim();
+        if (configured) return configured.split('?')[0];
+        if (window.location && window.location.href && window.location.href.startsWith('http')) {
+          return window.location.href.split('?')[0];
+        }
+        return 'https://example.com/kolab/';
+      }
+
+      function buildUserInviteLink(u) {
+        const token = ensureUserInviteToken(u);
+        const base = getBaseAppUrl();
+        return `${base}?user=${encodeURIComponent(u.id)}&token=${encodeURIComponent(token)}`;
+      }
+
+      function slugifyUserFileName(u) {
+        const raw = (u && (u.username || u.name)) || 'anggota';
+        const slug = String(raw).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'anggota';
+        return `kolab_${slug}.html`;
+      }
+
+      function buildUserHtmlLauncherContent(u) {
+        const inviteLink = buildUserInviteLink(u);
+        const safeName = escapeHtml(u.name || 'Anggota');
+        const safeRole = escapeHtml(u.role || 'Tim');
+        const safeLink = escapeHtml(inviteLink);
+        return `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kolab — ${safeName}</title>
+  <meta http-equiv="refresh" content="1;url=${safeLink}" />
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f1f5f9; color: #0f172a; display: flex; min-height: 100vh; align-items: center; justify-content: center; margin: 0; padding: 16px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 24px; max-width: 440px; width: 100%; box-shadow: 0 10px 25px rgba(15,23,42,.08); }
+    .badge { display: inline-block; font-size: 11px; font-weight: 700; background: #eef2ff; color: #4338ca; padding: 4px 10px; border-radius: 999px; margin-bottom: 10px; }
+    h1 { font-size: 18px; margin: 0 0 6px; }
+    p { font-size: 13px; color: #475569; margin: 0 0 16px; line-height: 1.5; }
+    .btn { display: block; text-align: center; text-decoration: none; background: #4f46e5; color: #fff; font-weight: 600; font-size: 13px; padding: 11px 16px; border-radius: 12px; }
+    .meta { font-size: 11px; color: #64748b; word-break: break-all; margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">Link Khusus Anggota</div>
+    <h1>Masuk ke Kolab — ${safeName}</h1>
+    <p>Jabatan: <strong>${safeRole}</strong>. Mengalihkan otomatis ke ruang kerja Anda...</p>
+    <a class="btn" href="${safeLink}">Buka Kolab Sekarang</a>
+    <div class="meta">${safeLink}</div>
+  </div>
+  <script>setTimeout(function () { try { window.location.replace(${JSON.stringify(inviteLink)}); } catch (e) {} }, 300);<\/script>
+</body>
+</html>`;
+      }
+
+      function downloadUserHtmlLauncher(u) {
+        const htmlContent = buildUserHtmlLauncherContent(u);
+        const filename = slugifyUserFileName(u);
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function renderUserAvatar(u, sizeClass = 'w-8 h-8', textClass = 'text-[11px]') {
+        if (u && u.avatarUrl) {
+          return `<img src="${u.avatarUrl}" alt="${escapeHtml(u.name)}" class="${sizeClass} rounded-xl object-cover shrink-0 border border-white/10" />`;
+        }
+        return `<div class="${sizeClass} rounded-xl ${u.color || 'bg-indigo-600'} text-white ${textClass} font-bold flex items-center justify-center shrink-0">${escapeHtml(u.initials || getInitials(u.name))}</div>`;
+      }
+
+      function addAccessLog(userId, action) {
+        state.accessLogs.unshift({ id: 'al_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), userId, action, time: new Date().toLocaleString('id-ID') });
+        if (state.accessLogs.length > 100) state.accessLogs = state.accessLogs.slice(0, 100);
+      }
+
+      function closeMobileDrawers() {
+        document.getElementById('leftSidebar').classList.add('-translate-x-full');
+        document.getElementById('rightSidebar').classList.add('translate-x-full');
+        document.getElementById('mobileBackdrop').classList.add('hidden');
+      }
+
+      // =====================================================================
+      // FACE GATE (WAJIB FOTO WAJAH)
+      // =====================================================================
+      function stopFaceCamera() {
+        if (cameraStream) {
+          cameraStream.getTracks().forEach((t) => t.stop());
+          cameraStream = null;
+        }
+        const video = document.getElementById('faceCameraVideo');
+        const btnCap = document.getElementById('btnCaptureFaceCamera');
+        if (video) video.classList.add('hidden');
+        if (btnCap) btnCap.classList.add('hidden');
+      }
+
+      function setChatAccessLocked(locked) {
+        const msgInput = document.getElementById('messageInput');
+        const btnAttach = document.getElementById('btnAttachFile');
+        const submitBtn = document.querySelector('#messageForm button[type="submit"]');
+        if (msgInput) {
+          msgInput.disabled = locked;
+          msgInput.placeholder = locked ? 'Wajib unggah foto wajah profil untuk mengirim pesan...' : 'Ketik pesan untuk tim...';
+        }
+        if (btnAttach) btnAttach.disabled = locked;
+        if (submitBtn) submitBtn.disabled = locked;
+      }
+
+      function renderFacePreview(user, dataUrl) {
+        const box = document.getElementById('facePreviewBox');
+        if (!box) return;
+        if (dataUrl) {
+          box.innerHTML = `<img src="${dataUrl}" alt="Preview" class="w-full h-full object-cover" />`;
+        } else {
+          box.className = `w-24 h-24 rounded-2xl ${user.color || 'bg-indigo-600'} text-white font-bold text-2xl flex items-center justify-center overflow-hidden`;
+          box.textContent = user.initials || getInitials(user.name);
+        }
+      }
+
+      function enforceFaceGate() {
+        const curr = getCurrentUser();
+        const modal = document.getElementById('faceGateModal');
+        if (!curr || curr.avatarUrl) {
+          isFaceGateLocked = false;
+          setChatAccessLocked(false);
+          stopFaceCamera();
+          if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+          return;
+        }
+        isFaceGateLocked = true;
+        setChatAccessLocked(true);
+        const sel = document.getElementById('faceGateUserSelect');
+        if (sel) {
+          sel.innerHTML = getActiveEmployees().map((u) => `<option value="${u.id}" ${u.id === curr.id ? 'selected' : ''}>${escapeHtml(u.name)} (${escapeHtml(u.role)})</option>`).join('');
+        }
+        pendingFaceDataUrl = '';
+        renderFacePreview(curr, '');
+        if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+      }
+
+      // =====================================================================
+      // RENDER
+      // =====================================================================
+      function renderUserSwitcher() {
+        const sel = document.getElementById('userSwitcher');
+        const curr = getCurrentUser();
+        sel.innerHTML = getActiveEmployees().map((u) => `<option value="${u.id}" ${u.id === curr.id ? 'selected' : ''}>${escapeHtml(u.name)} — ${escapeHtml(getRoleLabel(u.accessRole))}</option>`).join('');
+        document.getElementById('currentUserRoleBadge').textContent = getRoleLabel(curr.accessRole);
+      }
+
+      function renderSidebarNavigation() {
+        const currId = getCurrentUser().id;
+        const groups = state.channels.filter((c) => c.type === 'group');
+        document.getElementById('groupList').innerHTML = groups.map((g) => {
+          const isActive = g.id === state.activeChannelId;
+          const hasUnread = !isActive && (g.unread || 0) > 0;
+          const cls = isActive ? 'bg-indigo-600 text-white font-semibold shadow-xs' : hasUnread ? 'bg-indigo-950/70 text-white font-bold border border-indigo-500/40' : 'text-slate-300 hover:bg-slate-800/80 hover:text-white';
+          return `<li><button type="button" data-channel-id="${g.id}" class="channel-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition text-left ${cls}"><span class="font-bold opacity-75">#</span><span class="truncate flex-1">${escapeHtml(g.name)}</span>${hasUnread ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-indigo-500 text-white">${g.unread}</span>` : ''}</button></li>`;
+        }).join('');
+
+        const others = getActiveEmployees().filter((u) => u.id !== currId);
+        document.getElementById('dmList').innerHTML = others.map((u) => {
+          const dmId = 'dm_' + [currId, u.id].sort().join('_');
+          const isActive = state.activeChannelId === dmId;
+          const cls = isActive ? 'bg-indigo-600 text-white font-semibold shadow-xs' : 'text-slate-300 hover:bg-slate-800/80 hover:text-white';
+          return `<li><button type="button" data-dm-user="${u.id}" class="dm-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition text-left ${cls}">${renderUserAvatar(u, 'w-6 h-6', 'text-[10px]')}<span class="truncate flex-1">${escapeHtml(u.name)}</span></button></li>`;
+        }).join('');
+      }
+
+      function renderChatHeader() {
+        const titleEl = document.getElementById('chatHeaderTitle');
+        const subEl = document.getElementById('chatHeaderSubtitle');
+        const avatarEl = document.getElementById('chatHeaderAvatar');
+        if (state.activeChannelId.startsWith('dm_')) {
+          const parts = state.activeChannelId.replace('dm_', '').split('_');
+          const otherId = parts.find((id) => id !== getCurrentUser().id) || parts[0];
+          const other = getEmployee(otherId);
+          titleEl.textContent = other.name;
+          subEl.textContent = `${other.role} • ${getRoleLabel(other.accessRole)}`;
+          avatarEl.className = 'w-9 h-9 rounded-xl overflow-hidden shrink-0';
+          avatarEl.innerHTML = renderUserAvatar(other, 'w-9 h-9', 'text-xs');
+        } else {
+          const ch = state.channels.find((c) => c.id === state.activeChannelId) || state.channels[0];
+          titleEl.textContent = ch ? ch.name : 'Umum';
+          subEl.textContent = (ch && ch.description) || 'Ruang diskusi tim';
+          avatarEl.className = 'w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-sm shrink-0';
+          avatarEl.textContent = '#';
+        }
+      }
+
+      function renderMessages() {
+        const container = document.getElementById('messagesContainer');
+        const msgs = state.messages.filter((m) => m.channelId === state.activeChannelId);
+        const currId = getCurrentUser().id;
+        if (!msgs.length) {
+          container.innerHTML = `<div class="h-full flex items-center justify-center text-xs text-slate-400">Belum ada pesan di ruang ini.</div>`;
+          return;
+        }
+        container.innerHTML = msgs.map((m) => {
+          const sender = getEmployee(m.senderId);
+          const isMe = m.senderId === currId;
+          const reactions = m.reactions || {};
+          const emojiBar = EMOJIS.map((emo) => {
+            const users = reactions[emo] || [];
+            const active = users.includes(currId);
+            return `<button type="button" data-msg-id="${m.id}" data-emoji="${emo}" class="emoji-react-btn px-1.5 py-0.5 rounded-lg text-[11px] border ${active ? 'bg-indigo-50 border-indigo-300 font-bold' : 'bg-white border-slate-200 text-slate-600'}">${emo}${users.length ? ` ${users.length}` : ''}</button>`;
+          }).join('');
+          const attHtml = m.attachment
+            ? (m.attachment.type && m.attachment.type.startsWith('image/')
+              ? `<img src="${m.attachment.dataUrl}" alt="${escapeHtml(m.attachment.name)}" class="msg-img-preview mt-2 max-w-xs max-h-56 rounded-xl border border-black/10 cursor-pointer object-cover" />`
+              : `<a href="${m.attachment.dataUrl}" download="${escapeHtml(m.attachment.name)}" class="mt-2 flex items-center gap-2 p-2 rounded-xl bg-slate-100 text-slate-800 text-xs">📎 <span class="truncate">${escapeHtml(m.attachment.name)}</span></a>`)
+            : '';
+          return `
+            <div class="flex items-start gap-2.5 ${isMe ? 'flex-row-reverse' : ''}">
+              ${renderUserAvatar(sender, 'w-8 h-8', 'text-[11px]')}
+              <div class="max-w-[78%] sm:max-w-[68%] flex flex-col ${isMe ? 'items-end' : 'items-start'}">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="text-[11px] font-bold text-slate-700">${escapeHtml(sender.name)}</span>
+                  <span class="text-[10px] text-slate-400">${escapeHtml(m.timestamp)}</span>
+                </div>
+                <div class="px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm ${isMe ? 'bg-indigo-600 text-white rounded-tr-sm' : 'bg-white text-slate-800 border border-slate-200 rounded-tl-sm'}">
+                  ${m.text ? `<p class="whitespace-pre-line">${escapeHtml(m.text)}</p>` : ''}
+                  ${attHtml}
+                </div>
+                <div class="flex flex-wrap gap-1 mt-1">${emojiBar}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+        container.scrollTop = container.scrollHeight;
+      }
+
+      function getNextDueDate(dateStr, repeat) {
+        const base = dateStr ? new Date(dateStr + 'T00:00:00') : new Date();
+        if (repeat === 'daily') base.setDate(base.getDate() + 1);
+        else if (repeat === 'weekly') base.setDate(base.getDate() + 7);
+        else if (repeat === 'monthly') base.setMonth(base.getMonth() + 1);
+        else base.setDate(base.getDate() + 1);
+        return base.toISOString().split('T')[0];
+      }
+
+      function renderTaskPanel() {
+        document.getElementById('taskAssigneeSelect').innerHTML = getActiveEmployees().map((u) => `<option value="${u.id}">${escapeHtml(u.name)}</option>`).join('');
+        const curr = getCurrentUser();
+        const canRoutine = curr.accessRole === 'Admin' || curr.accessRole === 'Manager';
+        const typeSel = document.getElementById('taskTypeSelect');
+        const routineOpt = typeSel.querySelector('option[value="routine"]');
+        if (routineOpt) {
+          routineOpt.disabled = !canRoutine;
+          routineOpt.textContent = canRoutine ? 'Tugas Rutin (Berulang)' : 'Tugas Rutin (Admin/Manager)';
+        }
+        document.getElementById('taskRepeatSelect').classList.toggle('hidden', typeSel.value !== 'routine');
+
+        const list = state.tasks.filter((t) => {
+          if (state.taskFilter === 'active') return t.status !== 'Selesai' && t.assigneeId === curr.id;
+          if (state.taskFilter === 'routine') return t.status !== 'Selesai' && t.type === 'routine';
+          if (state.taskFilter === 'regular') return t.status !== 'Selesai' && t.type !== 'routine';
+          if (state.taskFilter === 'Selesai') return t.status === 'Selesai';
+          return true;
+        });
+        document.getElementById('mobileTaskCount').textContent = state.tasks.filter((t) => t.status !== 'Selesai' && t.assigneeId === curr.id).length;
+
+        const container = document.getElementById('tasksListContainer');
+        if (!list.length) {
+          container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Tidak ada tugas pada filter ini.</p>`;
+          return;
+        }
+        container.innerHTML = list.map((t) => {
+          const assignee = getEmployee(t.assigneeId);
+          const isDone = t.status === 'Selesai';
+          return `
+            <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-2 shadow-xs">
+              <div class="flex items-start gap-2">
+                <input type="checkbox" data-check-task="${t.id}" ${isDone ? 'checked' : ''} class="task-check-input mt-0.5 w-4 h-4 accent-emerald-600 cursor-pointer" />
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-semibold text-slate-800 ${isDone ? 'line-through text-slate-400' : ''}">${escapeHtml(t.title)}</p>
+                  <p class="text-[10px] text-slate-500">${escapeHtml(assignee.name)} ${t.dueDate ? '• 📅 ' + escapeHtml(t.dueDate) : ''} ${t.type === 'routine' ? '• 🔁 Rutin' : ''}</p>
+                </div>
+                <button type="button" data-delete-task="${t.id}" class="delete-task-btn text-slate-400 hover:text-red-500 text-xs">✕</button>
+              </div>
+              ${t.link ? `<a href="${escapeHtml(t.link)}" target="_blank" rel="noopener noreferrer" class="block text-[10px] text-indigo-600 hover:underline truncate">🔗 ${escapeHtml(t.link)}</a>` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderManageUsersList() {
+        const curr = getCurrentUser();
+        const isAdmin = curr.accessRole === 'Admin';
+        document.getElementById('manageUsersList').innerHTML = state.employees.map((u) => {
+          const pinText = isAdmin ? (hasUserPin(u) ? escapeHtml(u.pin) : 'Belum diatur') : (hasUserPin(u) ? '••••' : 'Tidak ada');
+          const isCurrent = u.id === curr.id;
+          return `
+            <div class="p-3 rounded-xl border border-slate-200 bg-white flex flex-wrap items-center justify-between gap-3 ${u.active === false ? 'opacity-60' : ''}">
+              <div class="flex items-center gap-3 min-w-0">
+                ${renderUserAvatar(u, 'w-9 h-9', 'text-xs')}
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(u.name)} ${u.active === false ? '(Nonaktif)' : ''} ${!u.avatarUrl ? '<span class="text-amber-600 text-[10px]">• Belum ada foto</span>' : ''}</p>
+                  <p class="text-[11px] text-slate-500 truncate">${escapeHtml(u.role)} • User: <span class="font-mono">${escapeHtml(u.username || '-')}</span> • PIN: <span class="font-mono font-bold text-indigo-700">${pinText}</span></p>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                ${isAdmin ? `
+                  <input type="text" data-pin-input="${u.id}" value="${escapeHtml(u.pin || '')}" maxlength="6" placeholder="PIN" class="w-16 px-2 py-1 text-[11px] font-mono border border-slate-300 rounded-lg text-center" />
+                  <button type="button" data-save-pin="${u.id}" class="save-pin-btn px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-[11px] font-semibold">Simpan PIN</button>
+                ` : ''}
+                <select data-user-role-id="${u.id}" class="change-user-role px-2 py-1 text-[11px] font-semibold bg-slate-50 border border-slate-300 rounded-lg">
+                  <option value="Staff" ${u.accessRole === 'Staff' ? 'selected' : ''}>${escapeHtml(getRoleLabel('Staff'))}</option>
+                  <option value="Manager" ${u.accessRole === 'Manager' ? 'selected' : ''}>${escapeHtml(getRoleLabel('Manager'))}</option>
+                  <option value="Admin" ${u.accessRole === 'Admin' ? 'selected' : ''}>${escapeHtml(getRoleLabel('Admin'))}</option>
+                </select>
+                <button type="button" data-toggle-user-id="${u.id}" class="toggle-user-active px-2.5 py-1 rounded-lg text-[11px] font-semibold ${u.active === false ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}">${u.active === false ? 'Aktifkan' : 'Nonaktifkan'}</button>
+                <button type="button" data-user-html-id="${u.id}" title="Buat & unduh file HTML khusus ${escapeHtml(u.name)}" class="download-user-html-btn px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">📄 HTML</button>
+                <button type="button" data-delete-user-id="${u.id}" ${isCurrent ? 'disabled' : ''} class="delete-user-btn px-2.5 py-1 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 text-[11px] font-semibold disabled:opacity-40">🗑️ Hapus</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderUserInviteLinksList() {
+        const container = document.getElementById('userInviteLinksList');
+        if (!container) return;
+        container.innerHTML = state.employees.map((u) => {
+          const link = buildUserInviteLink(u);
+          return `
+            <div class="p-2.5 rounded-xl bg-white border border-indigo-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-slate-900">${escapeHtml(u.name)} <span class="text-[10px] font-normal text-slate-500">(${escapeHtml(slugifyUserFileName(u))})</span></p>
+                <p class="text-[10px] font-mono text-indigo-700 truncate">${escapeHtml(link)}</p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-copy-link-user="${u.id}" class="copy-invite-link-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold">Salin</button>
+                <button type="button" data-send-dm-link-user="${u.id}" class="send-dm-link-btn px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold">Kirim DM</button>
+                <button type="button" data-user-html-id="${u.id}" class="download-user-html-btn px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">📄 HTML</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderMeetingsList() {
+        document.getElementById('meetingsListContainer').innerHTML = (state.meetings || []).map((mt) => `
+          <div class="p-3.5 rounded-xl bg-white border border-slate-200 space-y-1.5">
+            <div class="flex justify-between"><h5 class="text-xs font-bold">${escapeHtml(mt.title)}</h5><span class="text-[10px] text-slate-400">${escapeHtml(mt.date)}</span></div>
+            <p class="text-[11px] text-slate-500">Peserta: ${escapeHtml(mt.participants || '-')}</p>
+            <p class="text-xs text-slate-700 whitespace-pre-line">${escapeHtml(mt.notes)}</p>
+          </div>
+        `).join('');
+      }
+
+      function renderAccessLogs() {
+        document.getElementById('accessLogsList').innerHTML = (state.accessLogs || []).map((l) => `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+            <div><span class="font-bold text-slate-900">${escapeHtml(getEmployee(l.userId).name)}</span> — <span class="text-slate-600">${escapeHtml(l.action)}</span></div>
+            <span class="text-[10px] text-slate-400 shrink-0">${escapeHtml(l.time)}</span>
+          </div>
+        `).join('');
+      }
+
+      function renderAll() {
+        document.getElementById('companyNameSidebar').textContent = state.companyName || 'PT Nusantara Digital';
+        document.getElementById('sidebarMeetingCount').textContent = (state.meetings || []).length;
+        renderUserSwitcher();
+        renderSidebarNavigation();
+        renderChatHeader();
+        renderMessages();
+        renderTaskPanel();
+        enforceFaceGate();
+        if (!document.getElementById('manageUsersModal').classList.contains('hidden')) renderManageUsersList();
+        if (!document.getElementById('settingsModal').classList.contains('hidden')) renderUserInviteLinksList();
+        if (!document.getElementById('meetingsModal').classList.contains('hidden')) renderMeetingsList();
+        if (!document.getElementById('accessLogsModal').classList.contains('hidden')) renderAccessLogs();
+      }
+
+      // =====================================================================
+      // AUTO-SWITCH VIA URL (?user=...&token=...)
+      // =====================================================================
+      (function handleInviteUrlParams() {
+        try {
+          const params = new URLSearchParams(window.location.search || '');
+          const userParam = params.get('user');
+          const tokenParam = params.get('token');
+          if (!userParam) return;
+          const target = state.employees.find((u) => u.id === userParam || u.username === userParam);
+          if (target && target.active !== false && (!tokenParam || target.inviteToken === tokenParam)) {
+            state.currentUserId = target.id;
+            addAccessLog(target.id, 'Masuk otomatis via link undangan');
+            saveState();
+          }
+        } catch (e) {}
+      })();
+
+      // =====================================================================
+      // EVENT LISTENERS
+      // =====================================================================
+      onEl('btnToggleLeftDrawer', 'click', () => { document.getElementById('leftSidebar').classList.remove('-translate-x-full'); document.getElementById('mobileBackdrop').classList.remove('hidden'); });
+      onEl('btnToggleRightDrawer', 'click', () => { document.getElementById('rightSidebar').classList.remove('translate-x-full'); document.getElementById('mobileBackdrop').classList.remove('hidden'); });
+      onEl('mobileBackdrop', 'click', closeMobileDrawers);
+
+      onEl('userSwitcher', 'change', (e) => {
+        const targetId = e.target.value;
+        const targetUser = getEmployee(targetId);
+        if (targetId === getCurrentUser().id) return;
+        if (hasUserPin(targetUser)) {
+          pendingTargetUserId = targetId;
+          document.getElementById('pinLockSubtitle').textContent = `Masukkan PIN untuk akun ${targetUser.name}.`;
+          document.getElementById('pinLockInput').value = '';
+          const m = document.getElementById('pinLockModal');
+          m.classList.remove('hidden'); m.classList.add('flex');
+          renderUserSwitcher();
+          return;
+        }
+        state.currentUserId = targetId;
+        addAccessLog(targetId, 'Beralih akun');
+        saveState();
+        renderAll();
+      });
+
+      const pinLockModal = document.getElementById('pinLockModal');
+      onEl('btnLockApp', 'click', () => {
+        const curr = getCurrentUser();
+        if (!hasUserPin(curr)) { showToast('Akun Anda belum memiliki PIN. Klik "Atur PIN" dahulu.', 'warning'); return; }
+        pendingTargetUserId = curr.id;
+        document.getElementById('pinLockSubtitle').textContent = `Layar terkunci — masukkan PIN ${curr.name}.`;
+        document.getElementById('pinLockInput').value = '';
+        pinLockModal.classList.remove('hidden'); pinLockModal.classList.add('flex');
+      });
+      onEl('btnCancelPinLock', 'click', () => { pendingTargetUserId = null; pinLockModal.classList.add('hidden'); pinLockModal.classList.remove('flex'); });
+      onEl('pinLockForm', 'submit', (e) => {
+        e.preventDefault();
+        const user = getEmployee(pendingTargetUserId || getCurrentUser().id);
+        const pin = document.getElementById('pinLockInput').value.trim();
+        if (pin !== String(user.pin || '').trim()) { showToast('PIN salah!', 'warning'); return; }
+        state.currentUserId = user.id;
+        pendingTargetUserId = null;
+        pinLockModal.classList.add('hidden'); pinLockModal.classList.remove('flex');
+        addAccessLog(user.id, 'Verifikasi PIN berhasil');
+        saveState();
+        renderAll();
+        showToast(`Selamat datang, ${user.name}!`, 'success');
+      });
+
+      // PIN Mandiri User
+      const myPinModal = document.getElementById('myPinModal');
+      onEl('btnOpenMyPinModal', 'click', () => {
+        const curr = getCurrentUser();
+        document.getElementById('myPinSubtitle').textContent = `Akun: ${curr.name}`;
+        document.getElementById('currentPinFieldWrap').classList.toggle('hidden', !hasUserPin(curr) || curr.accessRole === 'Admin');
+        document.getElementById('currentPinInput').value = '';
+        document.getElementById('newMyPinInput').value = '';
+        document.getElementById('confirmMyPinInput').value = '';
+        myPinModal.classList.remove('hidden'); myPinModal.classList.add('flex');
+      });
+      onEl('btnCancelMyPin', 'click', () => { myPinModal.classList.add('hidden'); myPinModal.classList.remove('flex'); });
+      onEl('btnRemoveMyPin', 'click', () => {
+        const curr = getCurrentUser();
+        curr.pin = '';
+        addAccessLog(curr.id, 'Menghapus PIN mandiri');
+        saveState();
+        myPinModal.classList.add('hidden'); myPinModal.classList.remove('flex');
+        showToast('PIN berhasil dihapus.', 'info');
+      });
+      onEl('myPinForm', 'submit', (e) => {
+        e.preventDefault();
+        const curr = getCurrentUser();
+        const curPin = document.getElementById('currentPinInput').value.trim();
+        const newPin = document.getElementById('newMyPinInput').value.trim();
+        const confPin = document.getElementById('confirmMyPinInput').value.trim();
+        if (hasUserPin(curr) && curr.accessRole !== 'Admin' && curPin !== String(curr.pin)) { showToast('PIN saat ini tidak sesuai.', 'warning'); return; }
+        if (!/^\d{4,6}$/.test(newPin)) { showToast('PIN harus 4-6 digit angka.', 'warning'); return; }
+        if (newPin !== confPin) { showToast('Konfirmasi PIN tidak sama.', 'warning'); return; }
+        curr.pin = newPin;
+        addAccessLog(curr.id, 'Memperbarui PIN mandiri');
+        saveState();
+        myPinModal.classList.add('hidden'); myPinModal.classList.remove('flex');
+        showToast('PIN mandiri tersimpan!', 'success');
+      });
+
+      // Face Gate
+      onEl('faceGateUserSelect', 'change', (e) => {
+        state.currentUserId = e.target.value;
+        pendingFaceDataUrl = '';
+        renderFacePreview(getCurrentUser(), '');
+        saveState();
+      });
+      onEl('faceFileInput', 'change', (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        const r = new FileReader();
+        r.onload = () => { pendingFaceDataUrl = r.result; renderFacePreview(getCurrentUser(), pendingFaceDataUrl); };
+        r.readAsDataURL(f);
+      });
+      onEl('btnToggleFaceCamera', 'click', async () => {
+        if (cameraStream) { stopFaceCamera(); return; }
+        try {
+          cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+          const video = document.getElementById('faceCameraVideo');
+          video.srcObject = cameraStream;
+          video.classList.remove('hidden');
+          document.getElementById('btnCaptureFaceCamera').classList.remove('hidden');
+        } catch (err) { showToast('Kamera tidak tersedia, silakan pilih file foto.', 'warning'); }
+      });
+      onEl('btnCaptureFaceCamera', 'click', () => {
+        const video = document.getElementById('faceCameraVideo');
+        const canvas = document.getElementById('faceCameraCanvas');
+        canvas.width = video.videoWidth || 320;
+        canvas.height = video.videoHeight || 240;
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        pendingFaceDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        renderFacePreview(getCurrentUser(), pendingFaceDataUrl);
+        stopFaceCamera();
+      });
+      onEl('faceGateForm', 'submit', (e) => {
+        e.preventDefault();
+        const curr = getCurrentUser();
+        if (!pendingFaceDataUrl) { showToast('Pilih atau ambil foto wajah dahulu.', 'warning'); return; }
+        curr.avatarUrl = pendingFaceDataUrl;
+        addAccessLog(curr.id, 'Mengunggah foto wajah profil');
+        saveState();
+        renderAll();
+        showToast('Foto wajah tersimpan, akses chat dibuka!', 'success');
+      });
+
+      // Navigasi Grup & DM
+      onEl('groupList', 'click', (e) => {
+        const btn = e.target.closest('.channel-nav-btn'); if (!btn) return;
+        state.activeChannelId = btn.getAttribute('data-channel-id');
+        const ch = state.channels.find((c) => c.id === state.activeChannelId);
+        if (ch) ch.unread = 0;
+        saveState(); closeMobileDrawers(); renderAll();
+      });
+      onEl('dmList', 'click', (e) => {
+        const btn = e.target.closest('.dm-nav-btn'); if (!btn) return;
+        const otherId = btn.getAttribute('data-dm-user');
+        state.activeChannelId = 'dm_' + [getCurrentUser().id, otherId].sort().join('_');
+        saveState(); closeMobileDrawers(); renderAll();
+      });
+
+      // Chat & Lampiran
+      onEl('btnAttachFile', 'click', () => { if (!isFaceGateLocked) document.getElementById('fileInput').click(); });
+      onEl('fileInput', 'change', (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          pendingAttachment = { name: f.name, type: f.type, size: f.size, dataUrl: r.result };
+          document.getElementById('attachmentPreviewName').textContent = f.name;
+          document.getElementById('attachmentPreviewSize').textContent = (f.size / 1024).toFixed(1) + ' KB';
+          document.getElementById('attachmentPreviewBar').classList.remove('hidden');
+          document.getElementById('attachmentPreviewBar').classList.add('flex');
+        };
+        r.readAsDataURL(f);
+      });
+      onEl('btnRemoveAttachment', 'click', () => { pendingAttachment = null; document.getElementById('fileInput').value = ''; document.getElementById('attachmentPreviewBar').classList.add('hidden'); });
+      onEl('messageForm', 'submit', (e) => {
+        e.preventDefault();
+        if (isFaceGateLocked) { enforceFaceGate(); return; }
+        const input = document.getElementById('messageInput');
+        const text = input.value.trim();
+        if (!text && !pendingAttachment) return;
+        state.messages.push({ id: 'm_' + Date.now(), channelId: state.activeChannelId, senderId: getCurrentUser().id, text, attachment: pendingAttachment, timestamp: formatTimeNow(), reactions: {} });
+        input.value = ''; pendingAttachment = null; document.getElementById('fileInput').value = '';
+        document.getElementById('attachmentPreviewBar').classList.add('hidden');
+        saveState(); renderMessages();
+      });
+      onEl('messagesContainer', 'click', (e) => {
+        if (e.target.classList.contains('msg-img-preview')) {
+          document.getElementById('lightboxImage').src = e.target.src;
+          const m = document.getElementById('imageLightboxModal'); m.classList.remove('hidden'); m.classList.add('flex');
+          return;
+        }
+        const emoBtn = e.target.closest('.emoji-react-btn');
+        if (emoBtn) {
+          const msg = state.messages.find((x) => x.id === emoBtn.getAttribute('data-msg-id'));
+          const emo = emoBtn.getAttribute('data-emoji');
+          const uid = getCurrentUser().id;
+          if (!msg) return;
+          msg.reactions = msg.reactions || {};
+          const arr = msg.reactions[emo] || [];
+          msg.reactions[emo] = arr.includes(uid) ? arr.filter((x) => x !== uid) : [...arr, uid];
+          saveState(); renderMessages();
+        }
+      });
+      onEl('btnCloseLightbox', 'click', () => { const m = document.getElementById('imageLightboxModal'); m.classList.add('hidden'); m.classList.remove('flex'); });
+      onEl('btnSimIncomingDemo', 'click', () => {
+        const g2 = state.channels.find((c) => c.id === 'g2');
+        if (!g2) return;
+        state.messages.push({ id: 'm_' + Date.now(), channelId: g2.id, senderId: 'u3', text: 'Update deploy selesai dicek.', timestamp: formatTimeNow(), reactions: {} });
+        if (state.activeChannelId !== g2.id) g2.unread = (g2.unread || 0) + 1;
+        saveState(); renderAll(); showToast('Pesan simulasi masuk di # Proyek Web & IT', 'info');
+      });
+
+      // Tugas
+      onEl('btnToggleTaskForm', 'click', () => document.getElementById('newTaskForm').classList.toggle('hidden'));
+      onEl('btnCancelTaskForm', 'click', () => document.getElementById('newTaskForm').classList.add('hidden'));
+      onEl('taskTypeSelect', 'change', renderTaskPanel);
+      onEl('taskFileInput', 'change', (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        const r = new FileReader();
+        r.onload = () => { pendingTaskAttachment = { name: f.name, type: f.type, size: f.size, dataUrl: r.result }; document.getElementById('taskFileNameLabel').textContent = f.name; };
+        r.readAsDataURL(f);
+      });
+      onEl('newTaskForm', 'submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('taskTitleInput').value.trim(); if (!title) return;
+        const curr = getCurrentUser();
+        let type = document.getElementById('taskTypeSelect').value;
+        if (type === 'routine' && curr.accessRole !== 'Admin' && curr.accessRole !== 'Manager') type = 'regular';
+        const repeat = type === 'routine' ? document.getElementById('taskRepeatSelect').value : null;
+        const rawLink = document.getElementById('taskLinkInput').value.trim();
+        const link = rawLink && !/^https?:\/\//i.test(rawLink) ? 'https://' + rawLink : rawLink;
+        state.tasks.unshift({ id: 't_' + Date.now(), channelId: state.activeChannelId, type, repeat, title, assigneeId: document.getElementById('taskAssigneeSelect').value, createdById: curr.id, dueDate: document.getElementById('taskDueDateInput').value || new Date().toISOString().split('T')[0], link, attachment: pendingTaskAttachment, status: 'Todo', comments: [] });
+        document.getElementById('newTaskForm').reset(); pendingTaskAttachment = null; document.getElementById('taskFileNameLabel').textContent = ''; document.getElementById('newTaskForm').classList.add('hidden');
+        saveState(); renderTaskPanel(); showToast('Tugas disimpan!', 'success');
+      });
+      document.querySelectorAll('.task-filter-btn').forEach((btn) => btn.addEventListener('click', () => {
+        state.taskFilter = btn.getAttribute('data-filter');
+        document.querySelectorAll('.task-filter-btn').forEach((b) => b.className = 'task-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-100 shrink-0');
+        btn.className = 'task-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white shrink-0';
+        renderTaskPanel();
+      }));
+      onEl('tasksListContainer', 'change', (e) => {
+        if (!e.target.classList.contains('task-check-input')) return;
+        const t = state.tasks.find((x) => x.id === e.target.getAttribute('data-check-task'));
+        if (!t) return;
+        if (e.target.checked) {
+          t.status = 'Selesai';
+          if (t.type === 'routine') {
+            state.tasks.unshift({ ...t, id: 't_' + Date.now() + '_next', dueDate: getNextDueDate(t.dueDate, t.repeat), status: 'Todo', comments: [] });
+          }
+        } else { t.status = 'Todo'; }
+        saveState(); renderTaskPanel();
+      });
+      onEl('tasksListContainer', 'click', (e) => {
+        const del = e.target.closest('.delete-task-btn'); if (!del) return;
+        state.tasks = state.tasks.filter((x) => x.id !== del.getAttribute('data-delete-task'));
+        saveState(); renderTaskPanel();
+      });
+
+      // Grup Modal
+      const groupModal = document.getElementById('createGroupModal');
+      onEl('btnOpenGroupModal', 'click', () => { groupModal.classList.remove('hidden'); groupModal.classList.add('flex'); });
+      document.querySelectorAll('.close-group-modal').forEach((b) => b.addEventListener('click', () => { groupModal.classList.add('hidden'); groupModal.classList.remove('flex'); }));
+      onEl('createGroupForm', 'submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('newGroupName').value.trim(); if (!name) return;
+        const g = { id: 'g_' + Date.now(), type: 'group', name, description: document.getElementById('newGroupDesc').value.trim(), unread: 0, members: getActiveEmployees().map((u) => u.id), createdById: getCurrentUser().id };
+        state.channels.push(g); state.activeChannelId = g.id;
+        document.getElementById('createGroupForm').reset(); groupModal.classList.add('hidden'); groupModal.classList.remove('flex');
+        saveState(); renderAll(); showToast(`Grup #${name} dibuat!`, 'success');
+      });
+
+      // Users Modal
+      const usersModal = document.getElementById('manageUsersModal');
+      function openUsersModal() { closeMobileDrawers(); renderManageUsersList(); usersModal.classList.remove('hidden'); usersModal.classList.add('flex'); }
+      onEl('btnOpenManageUsersModal', 'click', openUsersModal);
+      onEl('btnQuickManageUsers', 'click', openUsersModal);
+      document.querySelectorAll('.close-users-modal').forEach((b) => b.addEventListener('click', () => { usersModal.classList.add('hidden'); usersModal.classList.remove('flex'); }));
+
+      onEl('addUserForm', 'submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('newUserName').value.trim();
+        const role = document.getElementById('newUserPosition').value.trim();
+        const dept = document.getElementById('newUserDept').value.trim() || 'Umum';
+        const username = document.getElementById('newUserUsername').value.trim();
+        const pin = document.getElementById('newUserPin').value.trim();
+        const newUser = {
+          id: 'u_' + Date.now(),
+          name, role, dept, username, pin,
+          inviteToken: 'tok_' + Math.random().toString(36).slice(2, 10),
+          avatarUrl: '',
+          accessRole: document.getElementById('newUserAccessRole').value,
+          initials: getInitials(name),
+          color: document.getElementById('newUserColor').value,
+          online: true, active: true
+        };
+        state.employees.push(newUser);
+        document.getElementById('addUserForm').reset();
+        saveState(); renderAll();
+        showToast(`${name} ditambahkan!`, 'success');
+      });
+
+      onEl('manageUsersList', 'click', (e) => {
+        const htmlBtn = e.target.closest('.download-user-html-btn');
+        if (htmlBtn) {
+          const u = getEmployee(htmlBtn.getAttribute('data-user-html-id'));
+          if (!u || !u.id) return;
+          downloadUserHtmlLauncher(u);
+          addAccessLog(getCurrentUser().id, `Membuat file HTML akses untuk ${u.name}`);
+          saveState();
+          showToast(`File ${slugifyUserFileName(u)} berhasil diunduh!`, 'success');
+          return;
+        }
+        const savePinBtn = e.target.closest('.save-pin-btn');
+        if (savePinBtn) {
+          if (getCurrentUser().accessRole !== 'Admin') { showToast('Hanya Admin yang bisa mengubah PIN user.', 'warning'); return; }
+          const uid = savePinBtn.getAttribute('data-save-pin');
+          const inp = document.querySelector(`[data-pin-input="${uid}"]`);
+          const val = (inp && inp.value || '').trim();
+          if (val && !/^\d{4,6}$/.test(val)) { showToast('PIN harus 4-6 digit angka.', 'warning'); return; }
+          const u = getEmployee(uid);
+          u.pin = val;
+          addAccessLog(getCurrentUser().id, `Admin mengubah PIN ${u.name}`);
+          saveState(); renderAll(); showToast(`PIN ${u.name} disimpan.`, 'success');
+          return;
+        }
+        const toggleBtn = e.target.closest('.toggle-user-active');
+        if (toggleBtn) {
+          const u = getEmployee(toggleBtn.getAttribute('data-toggle-user-id'));
+          if (u.active !== false && getActiveEmployees().length <= 1) { showToast('Minimal harus ada 1 anggota aktif.', 'warning'); return; }
+          u.active = u.active === false;
+          saveState(); renderAll();
+          return;
+        }
+        const delBtn = e.target.closest('.delete-user-btn');
+        if (delBtn) {
+          const uid = delBtn.getAttribute('data-delete-user-id');
+          if (uid === getCurrentUser().id) { showToast('Tidak bisa menghapus akun yang sedang aktif.', 'warning'); return; }
+          if (state.employees.length <= 1) { showToast('Minimal harus ada 1 anggota.', 'warning'); return; }
+          const target = getEmployee(uid);
+          state.employees = state.employees.filter((x) => x.id !== uid);
+          saveState(); renderAll(); showToast(`${target.name} dihapus dari tim.`, 'info');
+        }
+      });
+
+      onEl('manageUsersList', 'change', (e) => {
+        if (e.target.classList.contains('change-user-role')) {
+          const u = getEmployee(e.target.getAttribute('data-user-role-id'));
+          u.accessRole = e.target.value;
+          saveState(); renderAll();
+        }
+      });
+
+      onEl('btnResetDemoFromModal', 'click', () => { state = getDefaultState(); saveState(); renderAll(); showToast('Data demo direset.', 'info'); });
+
+      // Settings Modal
+      const settingsModal = document.getElementById('settingsModal');
+      function openSettingsModal() {
+        closeMobileDrawers();
+        document.getElementById('settingCompanyName').value = state.companyName || 'PT Nusantara Digital';
+        document.getElementById('settingGoogleWebhookUrl').value = state.googleWebhookUrl || '';
+        document.getElementById('settingBaseAppUrl').value = state.baseAppUrl || '';
+        document.getElementById('syncStatusBadge').textContent = state.googleWebhookUrl ? 'URL Siap Sync' : 'Belum Terhubung';
+        document.getElementById('roleSettingsContainer').innerHTML = ['Admin', 'Manager', 'Staff'].map((k) => `<div class="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center gap-2"><span class="text-[11px] font-bold w-16">${k}:</span><input type="text" data-role-label="${k}" value="${escapeHtml(getRoleLabel(k))}" class="flex-1 px-2.5 py-1 text-xs border border-slate-300 rounded-lg" /></div>`).join('');
+        const groups = state.channels.filter((c) => c.type === 'group');
+        const currId = getCurrentUser().id;
+        document.getElementById('settingsGroupList').innerHTML = groups.map((g) => `<div class="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between"><span class="text-xs font-bold"># ${escapeHtml(g.name)}</span>${g.createdById === currId && groups.length > 1 ? `<button type="button" data-settings-del-group="${g.id}" class="settings-del-group-btn px-2.5 py-1 rounded-lg bg-red-50 text-red-600 text-[11px] font-semibold">Hapus</button>` : `<span class="text-[10px] text-slate-400">Terkunci</span>`}</div>`).join('');
+        renderUserInviteLinksList();
+        settingsModal.classList.remove('hidden'); settingsModal.classList.add('flex');
+      }
+      onEl('btnOpenSettingsModal', 'click', openSettingsModal);
+      onEl('btnSidebarSettings', 'click', openSettingsModal);
+      document.querySelectorAll('.close-settings-modal').forEach((b) => b.addEventListener('click', () => { settingsModal.classList.add('hidden'); settingsModal.classList.remove('flex'); }));
+
+      onEl('companySettingsForm', 'submit', (e) => { e.preventDefault(); state.companyName = document.getElementById('settingCompanyName').value.trim(); saveState(); renderAll(); showToast('Nama perusahaan disimpan.', 'success'); });
+      onEl('btnSaveRoleSettings', 'click', () => {
+        ['Admin', 'Manager', 'Staff'].forEach((k) => {
+          const inp = document.querySelector(`[data-role-label="${k}"]`);
+          state.roleConfigs[k] = { ...(state.roleConfigs[k] || {}), label: (inp && inp.value.trim()) || k };
+        });
+        saveState(); renderAll(); showToast('Istilah peran disimpan.', 'success');
+      });
+      onEl('settingsGroupList', 'click', (e) => {
+        const btn = e.target.closest('.settings-del-group-btn'); if (!btn) return;
+        const gid = btn.getAttribute('data-settings-del-group');
+        state.channels = state.channels.filter((c) => c.id !== gid);
+        if (state.activeChannelId === gid) state.activeChannelId = state.channels.find((c) => c.type === 'group').id;
+        saveState(); openSettingsModal(); renderAll();
+      });
+
+      onEl('btnSaveGoogleUrl', 'click', () => { state.googleWebhookUrl = document.getElementById('settingGoogleWebhookUrl').value.trim(); saveState(); document.getElementById('syncStatusBadge').textContent = state.googleWebhookUrl ? 'URL Tersimpan' : 'Belum Terhubung'; showToast('URL disimpan.', 'success'); });
+      onEl('settingBaseAppUrl', 'change', (e) => { state.baseAppUrl = e.target.value.trim(); saveState(); renderUserInviteLinksList(); });
+      onEl('btnRotateAllTokens', 'click', () => {
+        state.employees.forEach((u) => { u.inviteToken = 'tok_' + Math.random().toString(36).slice(2, 10); });
+        saveState(); renderUserInviteLinksList(); showToast('Semua token undangan diperbarui.', 'success');
+      });
+      onEl('userInviteLinksList', 'click', (e) => {
+        const htmlBtn = e.target.closest('.download-user-html-btn');
+        if (htmlBtn) {
+          const u = getEmployee(htmlBtn.getAttribute('data-user-html-id'));
+          downloadUserHtmlLauncher(u);
+          showToast(`File ${slugifyUserFileName(u)} diunduh!`, 'success');
+          return;
+        }
+        const copyBtn = e.target.closest('.copy-invite-link-btn');
+        if (copyBtn) {
+          const u = getEmployee(copyBtn.getAttribute('data-copy-link-user'));
+          const link = buildUserInviteLink(u);
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).catch(() => {});
+          showToast(`Link ${u.name} disalin.`, 'success');
+          return;
+        }
+        const dmBtn = e.target.closest('.send-dm-link-btn');
+        if (dmBtn) {
+          const u = getEmployee(dmBtn.getAttribute('data-send-dm-link-user'));
+          const link = buildUserInviteLink(u);
+          const dmId = 'dm_' + [getCurrentUser().id, u.id].sort().join('_');
+          state.messages.push({ id: 'm_' + Date.now(), channelId: dmId, senderId: getCurrentUser().id, text: `Link akses Kolab untuk ${u.name}:\n${link}`, timestamp: formatTimeNow(), reactions: {} });
+          state.activeChannelId = dmId;
+          saveState(); settingsModal.classList.add('hidden'); settingsModal.classList.remove('flex'); renderAll();
+          showToast(`Link dikirim ke DM ${u.name}.`, 'success');
+        }
+      });
+
+      onEl('btnSyncNowGoogle', 'click', async () => {
+        const url = (document.getElementById('settingGoogleWebhookUrl').value || state.googleWebhookUrl || '').trim();
+        if (!url) { showToast('Masukkan URL Google Apps Script dahulu.', 'warning'); return; }
+        try {
+          await fetch(url, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              syncedAt: new Date().toISOString(),
+              baseAppUrl: getBaseAppUrl(),
+              companyName: state.companyName,
+              employees: state.employees,
+              channels: state.channels,
+              messages: state.messages,
+              tasks: state.tasks,
+              meetings: state.meetings
+            })
+          });
+          document.getElementById('syncStatusBadge').textContent = 'Terkirim ✓';
+          showToast('Data dikirim ke Google Sheets!', 'success');
+        } catch (err) { showToast('Gagal menghubungi URL.', 'warning'); }
+      });
+
+      function downloadFile(content, filename, mime) {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content], { type: mime })); a.download = filename; a.click(); URL.revokeObjectURL(a.href);
+      }
+      onEl('btnExportJsonBackup', 'click', () => { downloadFile(JSON.stringify(state, null, 2), `kolab_v5_backup_${Date.now()}.json`, 'application/json'); showToast('Backup JSON diunduh.', 'success'); });
+      onEl('importJsonInput', 'change', (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const parsed = JSON.parse(r.result);
+            if (parsed && parsed.employees && parsed.channels) { state = parsed; saveState(); renderAll(); showToast('Backup JSON dipulihkan!', 'success'); }
+          } catch (err) { showToast('File JSON tidak valid.', 'warning'); }
+        };
+        r.readAsText(f);
+      });
+      onEl('btnExportCsvMessages', 'click', () => {
+        const rows = [['Waktu', 'Channel', 'Pengirim', 'Pesan']];
+        state.messages.forEach((m) => rows.push([m.timestamp, m.channelId, getEmployee(m.senderId).name, (m.text || '').replace(/\n/g, ' ')]));
+        downloadFile(rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n'), `chat_kolab_v5_${Date.now()}.csv`, 'text/csv;charset=utf-8;');
+        showToast('CSV chat diunduh.', 'success');
+      });
+
+      // Meetings Modal
+      const meetingsModal = document.getElementById('meetingsModal');
+      function renderParticipantsPicker() {
+        document.getElementById('meetingParticipantsPicker').innerHTML = getActiveEmployees().map((u) => `<label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 text-[11px] cursor-pointer"><input type="checkbox" class="meeting-participant-cb" value="${escapeHtml(u.name)}" /> ${escapeHtml(u.name)}</label>`).join('');
+      }
+      function addMeetingActionRow() {
+        const row = document.createElement('div');
+        row.className = 'meeting-action-row flex items-center gap-2';
+        row.innerHTML = `<input type="text" class="action-item-text flex-1 px-2.5 py-1.5 text-xs bg-white border border-indigo-200 rounded-lg" placeholder="Poin tugas..." /><select class="action-item-assignee px-2 py-1.5 text-xs bg-white border border-indigo-200 rounded-lg">${getActiveEmployees().map((u) => `<option value="${u.id}">${escapeHtml(u.name)}</option>`).join('')}</select><button type="button" class="remove-action-row text-red-500 text-xs px-1.5">✕</button>`;
+        row.querySelector('.remove-action-row').addEventListener('click', () => row.remove());
+        document.getElementById('meetingActionItemsContainer').appendChild(row);
+      }
+      onEl('btnAddMeetingActionItem', 'click', addMeetingActionRow);
+      onEl('btnSelectAllParticipants', 'click', () => document.querySelectorAll('.meeting-participant-cb').forEach((cb) => { cb.checked = true; }));
+      function openMeetingsModal() { closeMobileDrawers(); document.getElementById('meetingDateInput').value = new Date().toISOString().split('T')[0]; renderParticipantsPicker(); document.getElementById('meetingActionItemsContainer').innerHTML = ''; addMeetingActionRow(); renderMeetingsList(); meetingsModal.classList.remove('hidden'); meetingsModal.classList.add('flex'); }
+      onEl('btnOpenMeetingsModal', 'click', openMeetingsModal);
+      onEl('btnSidebarMeetings', 'click', openMeetingsModal);
+      document.querySelectorAll('.close-meetings-modal').forEach((b) => b.addEventListener('click', () => { meetingsModal.classList.add('hidden'); meetingsModal.classList.remove('flex'); }));
+      onEl('newMeetingForm', 'submit', (e) => {
+        e.preventDefault();
+        const date = document.getElementById('meetingDateInput').value;
+        const participants = Array.from(document.querySelectorAll('.meeting-participant-cb:checked')).map((cb) => cb.value).join(', ');
+        state.meetings.unshift({ id: 'mt_' + Date.now(), title: document.getElementById('meetingTitleInput').value.trim(), date, participants, status: document.getElementById('meetingStatusInput').value, notes: document.getElementById('meetingNotesInput').value.trim(), createdById: getCurrentUser().id });
+        let count = 0;
+        document.querySelectorAll('.meeting-action-row').forEach((row) => {
+          const text = row.querySelector('.action-item-text').value.trim();
+          if (text) state.tasks.unshift({ id: 't_' + Date.now() + '_' + count++, channelId: state.activeChannelId, type: 'regular', repeat: null, title: text, assigneeId: row.querySelector('.action-item-assignee').value, createdById: getCurrentUser().id, dueDate: date, link: '', attachment: null, status: 'Todo', comments: [] });
+        });
+        document.getElementById('newMeetingForm').reset(); document.getElementById('meetingActionItemsContainer').innerHTML = ''; addMeetingActionRow();
+        saveState(); renderAll(); showToast('Notulen disimpan!', 'success');
+      });
+
+      // Access Logs Modal
+      const logsModal = document.getElementById('accessLogsModal');
+      onEl('btnOpenAccessLogsModal', 'click', () => { closeMobileDrawers(); renderAccessLogs(); logsModal.classList.remove('hidden'); logsModal.classList.add('flex'); });
+      onEl('btnCloseAccessLogs', 'click', () => { logsModal.classList.add('hidden'); logsModal.classList.remove('flex'); });
+      onEl('btnCloseAccessLogsFooter', 'click', () => { logsModal.classList.add('hidden'); logsModal.classList.remove('flex'); });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
