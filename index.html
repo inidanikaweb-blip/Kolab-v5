@@ -383,6 +383,7 @@
           <div class="flex flex-wrap items-center gap-2">
             <button id="btnSaveGoogleUrl" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Simpan URL</button>
             <button id="btnSyncNowGoogle" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">Sinkronkan Sekarang</button>
+            <button id="btnPullNowGoogle" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Tarik Data (GET)</button>
             <button id="btnExportJsonBackup" type="button" class="px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-semibold">Ekspor JSON</button>
             <label class="px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-semibold cursor-pointer">
               <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden" />
@@ -397,9 +398,21 @@
             <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-800">5. Link Undangan & File HTML Per Anggota</h4>
             <button id="btnRotateAllTokens" type="button" class="px-2.5 py-1 rounded-lg bg-white border border-indigo-300 text-indigo-700 text-[11px] font-semibold">Acak Ulang Token</button>
           </div>
+          <div class="p-3 rounded-xl bg-white/90 border border-indigo-100 text-[11px] text-slate-600 space-y-1">
+            <p class="font-semibold text-slate-800">Cara paling mudah (pilih salah satu):</p>
+            <p>1. <strong>Pakai Google Apps Script (tanpa hosting tambahan):</strong> klik tombol <em>Pakai URL Apps Script</em> di bawah, lalu pastikan Anda sudah klik <strong>Sinkronkan Sekarang</strong> agar sheet <code>Link_Anggota</code> terisi.</p>
+            <p>2. <strong>Pakai hosting web (GitHub Pages / Netlify):</strong> tempel link halaman web Kolab Anda (contoh: <code>https://nama-tim.github.io/kolab/</code>).</p>
+          </div>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">URL Dasar Aplikasi (Opsional, misal GitHub Pages/Netlify)</label>
-            <input id="settingBaseAppUrl" type="url" placeholder="https://nama-tim.github.io/kolab/" class="w-full px-3 py-2 text-xs bg-white border border-indigo-300 rounded-xl" />
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+              <label class="block text-[11px] font-semibold text-slate-700">URL Dasar Aplikasi</label>
+              <div class="flex items-center gap-1.5">
+                <button id="btnUseCurrentPageUrl" type="button" class="px-2 py-0.5 rounded-md bg-white border border-indigo-200 text-indigo-700 text-[10px] font-semibold hover:bg-indigo-50">Pakai URL Halaman Ini</button>
+                <button id="btnUseGasUrlForInvite" type="button" class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-semibold hover:bg-indigo-700">Pakai URL Apps Script</button>
+              </div>
+            </div>
+            <input id="settingBaseAppUrl" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec atau https://nama-tim.github.io/kolab/" class="w-full px-3 py-2 text-xs bg-white border border-indigo-300 rounded-xl" />
+            <p id="baseAppUrlWarning" class="hidden mt-1 text-[11px] font-medium text-amber-700">URL Dasar Aplikasi belum diisi — klik <strong>Pakai URL Apps Script</strong> atau <strong>Pakai URL Halaman Ini</strong> (jika sudah di-host HTTP/HTTPS) agar link undangan aktif.</p>
           </div>
           <div id="userInviteLinksList" class="space-y-2"></div>
         </div>
@@ -484,6 +497,9 @@
       let pendingFaceDataUrl = '';
       let cameraStream = null;
       let isFaceGateLocked = false;
+      let isPullingRemoteState = false;
+      let lastRemoteSyncedAt = '';
+      let autoPullTimerId = null;
 
       const DEFAULT_EMPLOYEES = [
         { id: 'u1', name: 'Dhany Assyamsy', username: 'dhany', pin: '1121', inviteToken: 'tok_dhany_1121', avatarUrl: '', role: 'Pimpinan', accessRole: 'Admin', dept: 'Manajemen', initials: 'DA', color: 'bg-indigo-600', online: true, active: true },
@@ -592,16 +608,23 @@
       function getBaseAppUrl() {
         const configured = String(state.baseAppUrl || '').trim();
         if (configured) return configured.split('?')[0];
+        const webhook = String(state.googleWebhookUrl || '').trim();
+        if (webhook) return webhook.split('?')[0];
         if (window.location && window.location.href && window.location.href.startsWith('http')) {
           return window.location.href.split('?')[0];
         }
-        return 'https://example.com/kolab/';
+        return '';
       }
 
       function buildUserInviteLink(u) {
         const token = ensureUserInviteToken(u);
         const base = getBaseAppUrl();
-        return `${base}?user=${encodeURIComponent(u.id)}&token=${encodeURIComponent(token)}`;
+        if (!base) return 'https://example.com/kolab/?user=' + encodeURIComponent(u.id) + '&token=' + encodeURIComponent(token);
+        const sep = base.indexOf('?') >= 0 ? '&' : '?';
+        if (base.includes('script.google.com')) {
+          return `${base}${sep}action=userHtml&user=${encodeURIComponent(u.id)}&token=${encodeURIComponent(token)}`;
+        }
+        return `${base}${sep}user=${encodeURIComponent(u.id)}&token=${encodeURIComponent(token)}`;
       }
 
       function slugifyUserFileName(u) {
@@ -918,6 +941,9 @@
       function renderUserInviteLinksList() {
         const container = document.getElementById('userInviteLinksList');
         if (!container) return;
+        const warn = document.getElementById('baseAppUrlWarning');
+        const hasRealBase = !!getBaseAppUrl();
+        if (warn) warn.classList.toggle('hidden', hasRealBase);
         container.innerHTML = state.employees.map((u) => {
           const link = buildUserInviteLink(u);
           return `
@@ -1281,6 +1307,10 @@
         if (htmlBtn) {
           const u = getEmployee(htmlBtn.getAttribute('data-user-html-id'));
           if (!u || !u.id) return;
+          if (!getBaseAppUrl()) {
+            showToast('Isi dulu URL Dasar Aplikasi (atau URL Google Apps Script) di Pengaturan agar file HTML tidak mengarah ke example.com.', 'warning');
+            return;
+          }
           downloadUserHtmlLauncher(u);
           addAccessLog(getCurrentUser().id, `Membuat file HTML akses untuk ${u.name}`);
           saveState();
@@ -1331,16 +1361,25 @@
 
       // Settings Modal
       const settingsModal = document.getElementById('settingsModal');
+      function renderSettingsRolesAndGroups() {
+        document.getElementById('roleSettingsContainer').innerHTML = ['Admin', 'Manager', 'Staff'].map((k) => {
+          const cfg = state.roleConfigs[k] || { label: k };
+          return `<div class="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center gap-2"><span class="text-[11px] font-bold w-16">${k}:</span><input type="text" data-role-label="${k}" value="${escapeHtml(cfg.label)}" class="flex-1 px-2.5 py-1 text-xs border border-slate-300 rounded-lg" /></div>`;
+        }).join('');
+        const groups = state.channels.filter((c) => c.type === 'group');
+        const currId = getCurrentUser().id;
+        document.getElementById('settingsGroupList').innerHTML = groups.map((g) => {
+          const isCreator = g.createdById === currId;
+          return `<div class="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between"><span class="text-xs font-bold"># ${escapeHtml(g.name)}</span>${isCreator && groups.length > 1 ? `<button type="button" data-settings-del-group="${g.id}" class="settings-del-group-btn px-2.5 py-1 rounded-lg bg-red-50 text-red-600 text-[11px] font-semibold">Hapus</button>` : `<span class="text-[10px] text-slate-400">Hanya Pembuat</span>`}</div>`;
+        }).join('');
+      }
       function openSettingsModal() {
         closeMobileDrawers();
         document.getElementById('settingCompanyName').value = state.companyName || 'PT Nusantara Digital';
         document.getElementById('settingGoogleWebhookUrl').value = state.googleWebhookUrl || '';
         document.getElementById('settingBaseAppUrl').value = state.baseAppUrl || '';
         document.getElementById('syncStatusBadge').textContent = state.googleWebhookUrl ? 'URL Siap Sync' : 'Belum Terhubung';
-        document.getElementById('roleSettingsContainer').innerHTML = ['Admin', 'Manager', 'Staff'].map((k) => `<div class="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center gap-2"><span class="text-[11px] font-bold w-16">${k}:</span><input type="text" data-role-label="${k}" value="${escapeHtml(getRoleLabel(k))}" class="flex-1 px-2.5 py-1 text-xs border border-slate-300 rounded-lg" /></div>`).join('');
-        const groups = state.channels.filter((c) => c.type === 'group');
-        const currId = getCurrentUser().id;
-        document.getElementById('settingsGroupList').innerHTML = groups.map((g) => `<div class="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between"><span class="text-xs font-bold"># ${escapeHtml(g.name)}</span>${g.createdById === currId && groups.length > 1 ? `<button type="button" data-settings-del-group="${g.id}" class="settings-del-group-btn px-2.5 py-1 rounded-lg bg-red-50 text-red-600 text-[11px] font-semibold">Hapus</button>` : `<span class="text-[10px] text-slate-400">Terkunci</span>`}</div>`).join('');
+        renderSettingsRolesAndGroups();
         renderUserInviteLinksList();
         settingsModal.classList.remove('hidden'); settingsModal.classList.add('flex');
       }
@@ -1359,12 +1398,48 @@
       onEl('settingsGroupList', 'click', (e) => {
         const btn = e.target.closest('.settings-del-group-btn'); if (!btn) return;
         const gid = btn.getAttribute('data-settings-del-group');
+        const target = state.channels.find((c) => c.id === gid);
+        if (!target || target.createdById !== getCurrentUser().id) return;
         state.channels = state.channels.filter((c) => c.id !== gid);
         if (state.activeChannelId === gid) state.activeChannelId = state.channels.find((c) => c.type === 'group').id;
-        saveState(); openSettingsModal(); renderAll();
+        saveState(); renderSettingsRolesAndGroups(); renderAll(); showToast(`Grup #${target.name} dihapus.`, 'info');
       });
 
-      onEl('btnSaveGoogleUrl', 'click', () => { state.googleWebhookUrl = document.getElementById('settingGoogleWebhookUrl').value.trim(); saveState(); document.getElementById('syncStatusBadge').textContent = state.googleWebhookUrl ? 'URL Tersimpan' : 'Belum Terhubung'; showToast('URL disimpan.', 'success'); });
+      onEl('btnSaveGoogleUrl', 'click', () => {
+        state.googleWebhookUrl = document.getElementById('settingGoogleWebhookUrl').value.trim();
+        if (!state.baseAppUrl && state.googleWebhookUrl) {
+          state.baseAppUrl = state.googleWebhookUrl;
+          document.getElementById('settingBaseAppUrl').value = state.baseAppUrl;
+          renderUserInviteLinksList();
+        }
+        saveState();
+        document.getElementById('syncStatusBadge').textContent = state.googleWebhookUrl ? 'URL Tersimpan' : 'Belum Terhubung';
+        showToast('URL disimpan.', 'success');
+      });
+      onEl('btnUseCurrentPageUrl', 'click', () => {
+        const href = (window.location && window.location.href) || '';
+        if (!href.startsWith('http')) {
+          showToast('Halaman masih dibuka sebagai file lokal (file://). Gunakan "Pakai URL Apps Script" atau upload ke hosting dulu.', 'warning');
+          return;
+        }
+        state.baseAppUrl = href.split('?')[0];
+        document.getElementById('settingBaseAppUrl').value = state.baseAppUrl;
+        saveState();
+        renderUserInviteLinksList();
+        showToast('URL Dasar Aplikasi diisi dari halaman ini.', 'success');
+      });
+      onEl('btnUseGasUrlForInvite', 'click', () => {
+        const gasUrl = (document.getElementById('settingGoogleWebhookUrl').value || state.googleWebhookUrl || '').trim();
+        if (!gasUrl) {
+          showToast('Isi dulu URL Google Apps Script Web App di bagian 4.', 'warning');
+          return;
+        }
+        state.baseAppUrl = gasUrl.split('?')[0];
+        document.getElementById('settingBaseAppUrl').value = state.baseAppUrl;
+        saveState();
+        renderUserInviteLinksList();
+        showToast('Link undangan kini memakai mode userHtml Google Apps Script!', 'success');
+      });
       onEl('settingBaseAppUrl', 'change', (e) => { state.baseAppUrl = e.target.value.trim(); saveState(); renderUserInviteLinksList(); });
       onEl('btnRotateAllTokens', 'click', () => {
         state.employees.forEach((u) => { u.inviteToken = 'tok_' + Math.random().toString(36).slice(2, 10); });
@@ -1420,6 +1495,89 @@
           document.getElementById('syncStatusBadge').textContent = 'Terkirim ✓';
           showToast('Data dikirim ke Google Sheets!', 'success');
         } catch (err) { showToast('Gagal menghubungi URL.', 'warning'); }
+      });
+
+      // =====================================================================
+      // AUTO-PULL (GET) DARI GOOGLE SHEETS
+      // =====================================================================
+      function isUserTyping() {
+        const el = document.activeElement;
+        if (!el) return false;
+        const tag = (el.tagName || '').toLowerCase();
+        return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable;
+      }
+
+      async function pullFromGoogleSheets(options = {}) {
+        const silent = !!options.silent;
+        const force = !!options.force;
+        const url = (state.googleWebhookUrl || '').trim();
+        if (!url || isPullingRemoteState) return;
+        if (silent && !force && isUserTyping()) return;
+
+        isPullingRemoteState = true;
+        try {
+          const endpoint = url + (url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+          const res = await fetch(endpoint, { method: 'GET' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+
+          const payload = await res.json();
+          if (!payload || !payload.ok || !payload.state) return;
+
+          if (!force && payload.syncedAt && payload.syncedAt === lastRemoteSyncedAt) return;
+
+          const remoteState = payload.state;
+          if (remoteState && Array.isArray(remoteState.channels) && Array.isArray(remoteState.messages)) {
+            const localWebhook = state.googleWebhookUrl;
+            const localBaseUrl = state.baseAppUrl;
+            const localCurrentUserId = state.currentUserId;
+
+            state = {
+              ...state,
+              ...remoteState,
+              googleWebhookUrl: remoteState.googleWebhookUrl || localWebhook,
+              baseAppUrl: remoteState.baseAppUrl || localBaseUrl,
+              currentUserId: Array.isArray(remoteState.employees) && remoteState.employees.some((u) => u.id === localCurrentUserId)
+                ? localCurrentUserId
+                : (remoteState.currentUserId || localCurrentUserId)
+            };
+            lastRemoteSyncedAt = payload.syncedAt || new Date().toISOString();
+            saveState();
+            renderAll();
+
+            const badge = document.getElementById('syncStatusBadge');
+            if (badge) badge.textContent = 'Tersinkron (GET) ✓';
+            if (!silent) showToast('Data terbaru berhasil ditarik dari Google Sheets!', 'success');
+          }
+        } catch (err) {
+          if (!silent) showToast('Gagal menarik data dari Google Sheets.', 'warning');
+        } finally {
+          isPullingRemoteState = false;
+        }
+      }
+
+      function startAutoPull(intervalMs = 20000) {
+        if (autoPullTimerId) clearInterval(autoPullTimerId);
+        pullFromGoogleSheets({ silent: true });
+
+        autoPullTimerId = setInterval(() => {
+          if (document.visibilityState === 'visible') {
+            pullFromGoogleSheets({ silent: true });
+          }
+        }, intervalMs);
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            pullFromGoogleSheets({ silent: true });
+          }
+        });
+      }
+
+      onEl('btnPullNowGoogle', 'click', () => {
+        const url = (document.getElementById('settingGoogleWebhookUrl').value || state.googleWebhookUrl || '').trim();
+        if (!url) { showToast('Masukkan URL Google Apps Script dahulu.', 'warning'); return; }
+        state.googleWebhookUrl = url;
+        saveState();
+        pullFromGoogleSheets({ silent: false, force: true });
       });
 
       function downloadFile(content, filename, mime) {
@@ -1483,6 +1641,7 @@
       onEl('btnCloseAccessLogsFooter', 'click', () => { logsModal.classList.add('hidden'); logsModal.classList.remove('flex'); });
 
       renderAll();
+      startAutoPull(20000);
     })();
   </script>
 </body>
