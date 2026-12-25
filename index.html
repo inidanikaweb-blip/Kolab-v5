@@ -578,6 +578,57 @@
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (err) {
           showToast('Penyimpanan lokal penuh.', 'warning');
+let pushTimerId = null;
+
+      function stripHeavyAttachmentsForSync(rawState) {
+        return {
+          syncedAt: new Date().toISOString(),
+          baseAppUrl: getBaseAppUrl(),
+          companyName: rawState.companyName,
+          roleConfigs: rawState.roleConfigs,
+          employees: (rawState.employees || []).map((u) => ({
+            ...u,
+            avatarUrl: (u.avatarUrl && u.avatarUrl.length > 8000) ? '' : (u.avatarUrl || '')
+          })),
+          accessLogs: (rawState.accessLogs || []).slice(0, 30),
+          channels: rawState.channels || [],
+          messages: (rawState.messages || []).map((m) => ({
+            ...m,
+            attachment: m.attachment ? { name: m.attachment.name, type: m.attachment.type, size: m.attachment.size } : null
+          })),
+          tasks: (rawState.tasks || []).map((t) => ({ ...t, attachment: null })),
+          meetings: rawState.meetings || []
+        };
+      }
+
+      async function pushStateToGoogleSheets(options = {}) {
+        const silent = !!options.silent;
+        const url = (document.getElementById('settingGoogleWebhookUrl')?.value || state.googleWebhookUrl || '').trim();
+        if (!url) {
+          if (!silent) showToast('Masukkan URL Google Apps Script dahulu.', 'warning');
+          return;
+        }
+        try {
+          const payload = stripHeavyAttachmentsForSync(state);
+          await fetch(url, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const badge = document.getElementById('syncStatusBadge');
+          if (badge) badge.textContent = 'Terkirim ✓';
+          if (!silent) showToast('Data dikirim ke Google Sheets!', 'success');
+        } catch (err) {
+          if (!silent) showToast('Gagal menghubungi URL.', 'warning');
+        }
+      }
+
+      function scheduleAutoPush(delayMs = 800) {
+        if (!(state.googleWebhookUrl || '').trim()) return;
+        if (pushTimerId) clearTimeout(pushTimerId);
+        pushTimerId = setTimeout(() => pushStateToGoogleSheets({ silent: true }), delayMs);
+      }
         }
       }
 
@@ -1193,7 +1244,7 @@
         state.messages.push({ id: 'm_' + Date.now(), channelId: state.activeChannelId, senderId: getCurrentUser().id, text, attachment: pendingAttachment, timestamp: formatTimeNow(), reactions: {} });
         input.value = ''; pendingAttachment = null; document.getElementById('fileInput').value = '';
         document.getElementById('attachmentPreviewBar').classList.add('hidden');
-        saveState(); renderMessages();
+        saveState(); renderMessages(); scheduleAutoPush(300);
       });
       onEl('messagesContainer', 'click', (e) => {
         if (e.target.classList.contains('msg-img-preview')) {
@@ -1571,6 +1622,13 @@
         return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable;
       }
 
+      function mergeById(localArr = [], remoteArr = []) {
+        const map = new Map();
+        localArr.forEach((item) => { if (item && item.id) map.set(item.id, item); });
+        remoteArr.forEach((item) => { if (item && item.id) map.set(item.id, { ...map.get(item.id), ...item }); });
+        return Array.from(map.values());
+      }
+
       async function pullFromGoogleSheets(options = {}) {
         const silent = !!options.silent;
         const force = !!options.force;
@@ -1586,11 +1644,10 @@
 
           const payload = await res.json();
           if (!payload || !payload.ok || !payload.state) return;
-
           if (!force && payload.syncedAt && payload.syncedAt === lastRemoteSyncedAt) return;
 
           const remoteState = payload.state;
-          if (remoteState && Array.isArray(remoteState.channels) && Array.isArray(remoteState.messages)) {
+          if (Array.isArray(remoteState.channels) && Array.isArray(remoteState.messages)) {
             const localWebhook = state.googleWebhookUrl;
             const localBaseUrl = state.baseAppUrl;
             const localCurrentUserId = state.currentUserId;
@@ -1600,6 +1657,11 @@
               ...remoteState,
               googleWebhookUrl: remoteState.googleWebhookUrl || localWebhook,
               baseAppUrl: remoteState.baseAppUrl || localBaseUrl,
+              employees: mergeById(state.employees, remoteState.employees),
+              channels: mergeById(state.channels, remoteState.channels),
+              messages: mergeById(state.messages, remoteState.messages),
+              tasks: mergeById(state.tasks, remoteState.tasks),
+              meetings: mergeById(state.meetings, remoteState.meetings),
               currentUserId: Array.isArray(remoteState.employees) && remoteState.employees.some((u) => u.id === localCurrentUserId)
                 ? localCurrentUserId
                 : (remoteState.currentUserId || localCurrentUserId)
@@ -1618,8 +1680,8 @@
           isPullingRemoteState = false;
         }
       }
-
-      function startAutoPull(intervalMs = 20000) {
+      
+        function startAutoPull(intervalMs = 20000) {
         if (autoPullTimerId) clearInterval(autoPullTimerId);
         pullFromGoogleSheets({ silent: true });
 
