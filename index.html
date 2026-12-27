@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aplikasi Chat Team v5 — Kolab</title>
+  <title>Aplikasi Chat Team v6 — Kolab</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -33,7 +33,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
               <h1 class="text-white font-bold text-sm leading-tight truncate">Kolab</h1>
-              <span class="px-1.5 py-0.5 text-[9px] font-bold rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">v5</span>
+              <span class="px-1.5 py-0.5 text-[9px] font-bold rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">v6</span>
             </div>
             <p id="companyNameSidebar" class="text-[11px] text-slate-400 truncate">PT Nusantara Digital</p>
           </div>
@@ -494,8 +494,8 @@
   <script>
     (function () {
       // WAJIB DIISI: URL Web App Apps Script (berakhiran /exec), agar semua HP otomatis terhubung.
-      const DEFAULT_GAS_URL = '';
-      const STORAGE_KEY = 'kolab_v5_state';
+      const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzhoveW9l3lOoWD9TKxw66VcIdZATe3h5qAEhjNedJhzQz6PO69fG_YhdowEL4BIS2Y/exec';
+      const STORAGE_KEY = 'kolab_v6_state';
       const EMOJIS = ['👍', '❤️', '😂', '🎉', '✅'];
       let pendingAttachment = null;
       let pendingTaskAttachment = null;
@@ -533,7 +533,7 @@
             Staff: { label: 'Staff', canCreateGroup: false, canManageUsers: false, canManageSettings: false }
           },
           employees: JSON.parse(JSON.stringify(DEFAULT_EMPLOYEES)),
-          accessLogs: [{ id: 'al1', userId: 'u1', action: 'Inisialisasi ruang kerja Kolab v5', time: new Date().toLocaleString('id-ID') }],
+          accessLogs: [{ id: 'al1', userId: 'u1', action: 'Inisialisasi ruang kerja Kolab v6', time: new Date().toLocaleString('id-ID') }],
           meetings: [{ id: 'mt1', title: 'Kickoff Proyek Portal Klien Q4', date: today, participants: 'Dhany Assyamsy, Anika L, Gigin Akbar Wiguna', status: 'Selesai', notes: '1. Finalisasi wireframe.\n2. Siapkan staging.', createdById: 'u1' }],
           channels: [
             { id: 'g1', type: 'group', name: 'Umum Perusahaan', description: 'Pengumuman resmi & koordinasi tim', unread: 0, members: ['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8'], createdById: 'u1' },
@@ -541,7 +541,7 @@
             { id: 'g3', type: 'group', name: 'Desain & Kreatif', description: 'Review aset visual', unread: 1, members: ['u1', 'u2'], createdById: 'u2' }
           ],
           messages: [
-            { id: 'm1', channelId: 'g1', senderId: 'u1', text: 'Selamat datang di Kolab v5! Silakan unggah foto wajah profil dan atur PIN mandiri.', timestamp: '08:30', reactions: { '👍': ['u2'] } }
+            { id: 'm1', channelId: 'g1', senderId: 'u1', text: 'Selamat datang di Kolab v6! Silakan unggah foto wajah profil dan atur PIN mandiri.', timestamp: '08:30', reactions: { '👍': ['u2'] } }
           ],
           tasks: [
             { id: 't1', channelId: 'g1', type: 'regular', repeat: null, title: 'Finalisasi wireframe portal klien', assigneeId: 'u2', createdById: 'u1', dueDate: today, link: '', attachment: null, status: 'Proses', comments: [] }
@@ -1695,7 +1695,7 @@
       function downloadFile(content, filename, mime) {
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content], { type: mime })); a.download = filename; a.click(); URL.revokeObjectURL(a.href);
       }
-      onEl('btnExportJsonBackup', 'click', () => { downloadFile(JSON.stringify(state, null, 2), `kolab_v5_backup_${Date.now()}.json`, 'application/json'); showToast('Backup JSON diunduh.', 'success'); });
+      onEl('btnExportJsonBackup', 'click', () => { downloadFile(JSON.stringify(state, null, 2), `kolab_v6_backup_${Date.now()}.json`, 'application/json'); showToast('Backup JSON diunduh.', 'success'); });
       onEl('importJsonInput', 'change', (e) => {
         const f = e.target.files[0]; if (!f) return;
         const r = new FileReader();
@@ -1710,7 +1710,7 @@
       onEl('btnExportCsvMessages', 'click', () => {
         const rows = [['Waktu', 'Channel', 'Pengirim', 'Pesan']];
         state.messages.forEach((m) => rows.push([m.timestamp, m.channelId, getEmployee(m.senderId).name, (m.text || '').replace(/\n/g, ' ')]));
-        downloadFile(rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n'), `chat_kolab_v5_${Date.now()}.csv`, 'text/csv;charset=utf-8;');
+        downloadFile(rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n'), `chat_kolab_v6_${Date.now()}.csv`, 'text/csv;charset=utf-8;');
         showToast('CSV chat diunduh.', 'success');
       });
 
