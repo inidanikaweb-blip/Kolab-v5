@@ -493,6 +493,8 @@
 
   <script>
     (function () {
+      // WAJIB DIISI: URL Web App Apps Script (berakhiran /exec), agar semua HP otomatis terhubung.
+      const DEFAULT_GAS_URL = '';
       const STORAGE_KEY = 'kolab_v5_state';
       const EMOJIS = ['👍', '❤️', '😂', '🎉', '✅'];
       let pendingAttachment = null;
@@ -573,62 +575,12 @@
       }
 
       let state = loadState();
+      if (DEFAULT_GAS_URL) state.googleWebhookUrl = DEFAULT_GAS_URL;
       function saveState() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (err) {
           showToast('Penyimpanan lokal penuh.', 'warning');
-let pushTimerId = null;
-
-      function stripHeavyAttachmentsForSync(rawState) {
-        return {
-          syncedAt: new Date().toISOString(),
-          baseAppUrl: getBaseAppUrl(),
-          companyName: rawState.companyName,
-          roleConfigs: rawState.roleConfigs,
-          employees: (rawState.employees || []).map((u) => ({
-            ...u,
-            avatarUrl: (u.avatarUrl && u.avatarUrl.length > 8000) ? '' : (u.avatarUrl || '')
-          })),
-          accessLogs: (rawState.accessLogs || []).slice(0, 30),
-          channels: rawState.channels || [],
-          messages: (rawState.messages || []).map((m) => ({
-            ...m,
-            attachment: m.attachment ? { name: m.attachment.name, type: m.attachment.type, size: m.attachment.size } : null
-          })),
-          tasks: (rawState.tasks || []).map((t) => ({ ...t, attachment: null })),
-          meetings: rawState.meetings || []
-        };
-      }
-
-      async function pushStateToGoogleSheets(options = {}) {
-        const silent = !!options.silent;
-        const url = (document.getElementById('settingGoogleWebhookUrl')?.value || state.googleWebhookUrl || '').trim();
-        if (!url) {
-          if (!silent) showToast('Masukkan URL Google Apps Script dahulu.', 'warning');
-          return;
-        }
-        try {
-          const payload = stripHeavyAttachmentsForSync(state);
-          await fetch(url, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          const badge = document.getElementById('syncStatusBadge');
-          if (badge) badge.textContent = 'Terkirim ✓';
-          if (!silent) showToast('Data dikirim ke Google Sheets!', 'success');
-        } catch (err) {
-          if (!silent) showToast('Gagal menghubungi URL.', 'warning');
-        }
-      }
-
-      function scheduleAutoPush(delayMs = 800) {
-        if (!(state.googleWebhookUrl || '').trim()) return;
-        if (pushTimerId) clearTimeout(pushTimerId);
-        pushTimerId = setTimeout(() => pushStateToGoogleSheets({ silent: true }), delayMs);
-      }
         }
       }
 
@@ -1241,10 +1193,10 @@ let pushTimerId = null;
         const input = document.getElementById('messageInput');
         const text = input.value.trim();
         if (!text && !pendingAttachment) return;
-        state.messages.push({ id: 'm_' + Date.now(), channelId: state.activeChannelId, senderId: getCurrentUser().id, text, attachment: pendingAttachment, timestamp: formatTimeNow(), reactions: {} });
+        state.messages.push({ id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), pending: true, channelId: state.activeChannelId, senderId: getCurrentUser().id, text, attachment: pendingAttachment, timestamp: formatTimeNow(), reactions: {} });
         input.value = ''; pendingAttachment = null; document.getElementById('fileInput').value = '';
         document.getElementById('attachmentPreviewBar').classList.add('hidden');
-        saveState(); renderMessages(); scheduleAutoPush(300);
+        saveState(); renderMessages();
       });
       onEl('messagesContainer', 'click', (e) => {
         if (e.target.classList.contains('msg-img-preview')) {
@@ -1261,14 +1213,15 @@ let pushTimerId = null;
           msg.reactions = msg.reactions || {};
           const arr = msg.reactions[emo] || [];
           msg.reactions[emo] = arr.includes(uid) ? arr.filter((x) => x !== uid) : [...arr, uid];
-          saveState(); renderMessages();
+          if (msg) msg.pending = true;
+        saveState(); renderMessages();
         }
       });
       onEl('btnCloseLightbox', 'click', () => { const m = document.getElementById('imageLightboxModal'); m.classList.add('hidden'); m.classList.remove('flex'); });
       onEl('btnSimIncomingDemo', 'click', () => {
         const g2 = state.channels.find((c) => c.id === 'g2');
         if (!g2) return;
-        state.messages.push({ id: 'm_' + Date.now(), channelId: g2.id, senderId: 'u3', text: 'Update deploy selesai dicek.', timestamp: formatTimeNow(), reactions: {} });
+        state.messages.push({ id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), pending: true, channelId: g2.id, senderId: 'u3', text: 'Update deploy selesai dicek.', timestamp: formatTimeNow(), reactions: {} });
         if (state.activeChannelId !== g2.id) g2.unread = (g2.unread || 0) + 1;
         saveState(); renderAll(); showToast('Pesan simulasi masuk di # Proyek Web & IT', 'info');
       });
@@ -1581,7 +1534,7 @@ let pushTimerId = null;
           const u = getEmployee(dmBtn.getAttribute('data-send-dm-link-user'));
           const link = buildUserInviteLink(u);
           const dmId = 'dm_' + [getCurrentUser().id, u.id].sort().join('_');
-          state.messages.push({ id: 'm_' + Date.now(), channelId: dmId, senderId: getCurrentUser().id, text: `Link akses Kolab untuk ${u.name}:\n${link}`, timestamp: formatTimeNow(), reactions: {} });
+          state.messages.push({ id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), pending: true, channelId: dmId, senderId: getCurrentUser().id, text: `Link akses Kolab untuk ${u.name}:\n${link}`, timestamp: formatTimeNow(), reactions: {} });
           state.activeChannelId = dmId;
           saveState(); settingsModal.classList.add('hidden'); settingsModal.classList.remove('flex'); renderAll();
           showToast(`Link dikirim ke DM ${u.name}.`, 'success');
@@ -1622,13 +1575,6 @@ let pushTimerId = null;
         return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable;
       }
 
-      function mergeById(localArr = [], remoteArr = []) {
-        const map = new Map();
-        localArr.forEach((item) => { if (item && item.id) map.set(item.id, item); });
-        remoteArr.forEach((item) => { if (item && item.id) map.set(item.id, { ...map.get(item.id), ...item }); });
-        return Array.from(map.values());
-      }
-
       async function pullFromGoogleSheets(options = {}) {
         const silent = !!options.silent;
         const force = !!options.force;
@@ -1644,10 +1590,12 @@ let pushTimerId = null;
 
           const payload = await res.json();
           if (!payload || !payload.ok || !payload.state) return;
+
           if (!force && payload.syncedAt && payload.syncedAt === lastRemoteSyncedAt) return;
 
           const remoteState = payload.state;
-          if (Array.isArray(remoteState.channels) && Array.isArray(remoteState.messages)) {
+          if (remoteState) remoteState.messages = state.messages;
+          if (remoteState && Array.isArray(remoteState.channels) && Array.isArray(remoteState.messages)) {
             const localWebhook = state.googleWebhookUrl;
             const localBaseUrl = state.baseAppUrl;
             const localCurrentUserId = state.currentUserId;
@@ -1657,11 +1605,6 @@ let pushTimerId = null;
               ...remoteState,
               googleWebhookUrl: remoteState.googleWebhookUrl || localWebhook,
               baseAppUrl: remoteState.baseAppUrl || localBaseUrl,
-              employees: mergeById(state.employees, remoteState.employees),
-              channels: mergeById(state.channels, remoteState.channels),
-              messages: mergeById(state.messages, remoteState.messages),
-              tasks: mergeById(state.tasks, remoteState.tasks),
-              meetings: mergeById(state.meetings, remoteState.meetings),
               currentUserId: Array.isArray(remoteState.employees) && remoteState.employees.some((u) => u.id === localCurrentUserId)
                 ? localCurrentUserId
                 : (remoteState.currentUserId || localCurrentUserId)
@@ -1680,8 +1623,51 @@ let pushTimerId = null;
           isPullingRemoteState = false;
         }
       }
-      
-        function startAutoPull(intervalMs = 20000) {
+
+      // ===================== LIVE CHAT =====================
+      let chatSince = 0;
+      let chatBusy = false;
+      async function liveChatSync() {
+        const url = (state.googleWebhookUrl || '').trim();
+        if (!url || chatBusy) return;
+        chatBusy = true;
+        const badge = document.getElementById('syncStatusBadge');
+        try {
+          const outbox = state.messages.filter((m) => m.pending).slice(0, 20);
+          const sentCopy = outbox.map((m) => JSON.stringify(m));
+          const res = outbox.length
+            ? await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'chat', since: chatSince, messages: outbox }) })
+            : await fetch(url + (url.includes('?') ? '&' : '?') + 'action=chat&since=' + chatSince + '&t=' + Date.now());
+          const data = await res.json();
+          if (!data.ok || !Array.isArray(data.messages)) throw new Error(data.error || 'Respons tidak valid');
+          // hapus tanda pending hanya jika pesan tidak berubah selama pengiriman
+          outbox.forEach((m, i) => { if (JSON.stringify(m) === sentCopy[i]) delete m.pending; });
+          let changed = false;
+          data.messages.forEach((r) => {
+            const i = state.messages.findIndex((m) => m.id === r.id);
+            if (i < 0) { state.messages.push(r); changed = true; }
+            else if (!state.messages[i].pending) {
+              const before = JSON.stringify(state.messages[i]);
+              const after = { ...r };
+              delete after.pending;
+              if (before !== JSON.stringify(after)) { state.messages[i] = after; changed = true; }
+            }
+          });
+          chatSince = data.serverTime || chatSince;
+          if (outbox.length || changed) saveState();
+          if (changed) renderMessages();
+          if (badge) badge.textContent = 'Live ✓';
+        } catch (err) {
+          if (badge) badge.textContent = 'Belum terhubung';
+          console.warn('Live chat:', err);
+        } finally {
+          chatBusy = false;
+        }
+      }
+      setInterval(() => { if (document.visibilityState === 'visible') liveChatSync(); }, 3000);
+      liveChatSync();
+
+      function startAutoPull(intervalMs = 20000) {
         if (autoPullTimerId) clearInterval(autoPullTimerId);
         pullFromGoogleSheets({ silent: true });
 
