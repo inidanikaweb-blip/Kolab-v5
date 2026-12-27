@@ -13,7 +13,10 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }    body { height: 100vh; height: 100dvh; }
+    main { min-height: 0; min-width: 0; }
+    #messageForm { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+    #messageInput { min-width: 0; font-size: 16px; }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 h-screen overflow-hidden flex flex-col">
